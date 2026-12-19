@@ -47,6 +47,9 @@ type Cache = {
   }
 
   async function fetchAndAddInternalLv() {
+    if (isUtage) {
+      return;
+    }
     const gameVer = await fetchGameVersion(d.body);
     const gameRegion = getGameRegionFromOrigin(d.location.origin);
     const songDb = await loadSongDatabase(gameVer, gameRegion);
@@ -82,6 +85,9 @@ type Cache = {
   }
 
   function saveInLv(levelElement: HTMLElement, lv: number) {
+    if (!lv) {
+      return;
+    }
     if (!levelElement.dataset['inlv']) {
       levelElement.dataset['inlv'] = lv.toFixed(1);
       levelElement.innerText = getDisplayLv(lv, isUtage);
@@ -95,7 +101,14 @@ type Cache = {
     props?: SongProperties | null
   ) {
     const lv = props ? props.lv[lvIndex] : 0;
-    return lv || -getMinConstant(gameVer, levelElement.innerText);
+    if (lv) {
+      return lv;
+    }
+    const rawLv = levelElement.innerText;
+    if (!rawLv || !/\d/.test(rawLv)) {
+      return 0;
+    }
+    return -getMinConstant(gameVer, rawLv);
   }
 
   function getSongName(): string {
@@ -117,5 +130,7 @@ type Cache = {
 
   const rows = d.querySelectorAll('.music_score_block.w_310') as NodeListOf<HTMLElement>;
   rows.forEach(addDxStarDetail);
-  fetchAndAddInternalLv();
+  if (!isUtage) {
+    fetchAndAddInternalLv();
+  }
 })(document);

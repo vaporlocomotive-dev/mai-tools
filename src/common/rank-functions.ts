@@ -1,4 +1,4 @@
-import {MAX_LEVEL} from './level-helper';
+import {MAX_LEVEL, MIN_LEVEL} from './level-helper';
 import {roundFloat} from './number-helper';
 
 export interface RankDef {
@@ -112,7 +112,7 @@ export function calcRecommendedLevels(
       rankIdx + 1 < ranksLowToHigh.length
         ? ranksLowToHigh[rankIdx + 1].minAchv - 0.0001
         : r.minAchv;
-    while (maxLv > 0 && Math.floor(maxLv * r.factor * maxAchv) >= rating) {
+    while (maxLv >= MIN_LEVEL && Math.floor(maxLv * r.factor * maxAchv) >= rating) {
       const minAchv = Math.max(roundFloat(rating / r.factor / maxLv, 'ceil', 0.0001), r.minAchv);
       levels.push({
         lv: maxLv,

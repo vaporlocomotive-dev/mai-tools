@@ -174,17 +174,23 @@ function getDxAchvRange(distsByAchv: Map<string, unknown>) {
   if (!distsByAchv.size) {
     return `DX Achievement: ?`;
   }
-  let first, last: string;
+  let min: string | undefined;
+  let max: string | undefined;
+  let minVal = Infinity;
+  let maxVal = -Infinity;
   for (const key of distsByAchv.keys()) {
-    if (!first) {
-      first = key;
+    const val = parseFloat(key);
+    if (val < minVal) {
+      minVal = val;
+      min = key;
     }
-    last = key;
+    if (val > maxVal) {
+      maxVal = val;
+      max = key;
+    }
   }
-  if (first === last) return `DX Achievement: ${first}%`;
-  return parseFloat(first) < parseFloat(last)
-    ? `DX Achievement Range: ${first}% - ${last}%`
-    : `DX Achievement Range: ${last}% - ${first}%`;
+  if (min === max) return `DX Achievement: ${min}%`;
+  return `DX Achievement Range: ${min}% - ${max}%`;
 }
 
 function handleFillExample(evt: SyntheticEvent) {

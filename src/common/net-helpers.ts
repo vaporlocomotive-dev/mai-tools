@@ -25,19 +25,29 @@ export async function fetchGameVersion(
   dom: Document | HTMLElement,
   allowFetch = true
 ): Promise<GameVersion> {
-  const cacheExpiration = parseInt(window.localStorage.getItem(EXPIRATION_KEY));
-  if (!isNaN(cacheExpiration) && cacheExpiration >= Date.now()) {
-    const cachedGameVer = parseInt(window.localStorage.getItem(CACHE_KEY));
-    if (!isNaN(cachedGameVer)) {
-      return cachedGameVer;
+  try {
+    const cacheExpiration = parseInt(window.localStorage.getItem(EXPIRATION_KEY));
+    if (!isNaN(cacheExpiration) && cacheExpiration >= Date.now()) {
+      const cachedGameVer = parseInt(window.localStorage.getItem(CACHE_KEY));
+      if (!isNaN(cachedGameVer)) {
+        return cachedGameVer;
+      }
     }
+  } catch (err) {
+    console.warn('Failed to read cached game version', err);
   }
   const gameVerOption = dom.querySelector('select[name=version] option:last-of-type');
   if (gameVerOption instanceof HTMLOptionElement) {
     const gameVer = parseInt(gameVerOption.value) as GameVersion;
-    window.localStorage.setItem(CACHE_KEY, String(gameVer));
-    window.localStorage.setItem(EXPIRATION_KEY, String(Date.now() + CACHE_DURATION));
-    return gameVer;
+    if (!isNaN(gameVer)) {
+      try {
+        window.localStorage.setItem(CACHE_KEY, String(gameVer));
+        window.localStorage.setItem(EXPIRATION_KEY, String(Date.now() + CACHE_DURATION));
+      } catch (err) {
+        console.warn('Failed to cache game version', err);
+      }
+      return gameVer;
+    }
   }
   if (!allowFetch) {
     console.warn('Could not find game version option; falling back to LATEST_VERSION');

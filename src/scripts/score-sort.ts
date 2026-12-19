@@ -176,6 +176,9 @@ type Cache = {
   }
 
   function getInLvSecTitle(gameVer: GameVersion, lv: number) {
+    if (lv === 0) {
+      return 'UNKNOWN LEVEL ?';
+    }
     const isPrecise = lv > 0;
     if (isPrecise) {
       return 'INTERNAL LEVEL ' + lv.toFixed(1);
@@ -254,6 +257,9 @@ type Cache = {
 
   function saveInLv(row: HTMLElement, lv: number) {
     const elem = getChartLvElem(row);
+    if (!elem || !lv) {
+      return;
+    }
     if (!elem.dataset['inlv']) {
       elem.dataset['inlv'] = lv.toFixed(1);
       const t = getDisplayLv(lv, isUtage);
@@ -272,7 +278,14 @@ type Cache = {
     props?: SongProperties | null
   ) {
     const lv = props ? props.lv[lvIndex] : 0;
-    return lv || -getMinConstant(gameVer, getChartLv(row));
+    if (lv) {
+      return lv;
+    }
+    const rawLv = getChartLv(row);
+    if (!rawLv || !/\d/.test(rawLv)) {
+      return 0;
+    }
+    return -getMinConstant(gameVer, rawLv);
   }
 
   function getChartInLv(row: HTMLElement, songDb: SongDatabase) {
@@ -659,9 +672,13 @@ type Cache = {
       } else {
         row.querySelector('.music_kind_icon_standard')?.remove();
       }
-      const chartTypeImg = row.querySelector('img:nth-child(2)') as HTMLImageElement;
-      chartTypeImg.onclick = null;
-      chartTypeImg.className = 'music_kind_icon';
+      const chartTypeImg = row.querySelector(
+        '.music_kind_icon_standard, .music_kind_icon_dx, .music_kind_icon'
+      ) as HTMLImageElement | null;
+      if (chartTypeImg) {
+        chartTypeImg.onclick = null;
+        chartTypeImg.className = 'music_kind_icon';
+      }
     });
   }
 
@@ -723,6 +740,9 @@ type Cache = {
   }
 
   async function fetchAndAddInternalLvSort() {
+    if (isUtage) {
+      return;
+    }
     const gameVer = await fetchGameVersion(d.body);
     const gameRegion = getGameRegionFromOrigin(d.location.origin);
     const songDb = await loadSongDatabase(gameVer, gameRegion);
@@ -762,6 +782,8 @@ type Cache = {
   const firstScrewBlock = d.body.querySelector('.main_wrapper.t_c .screw_block');
   if (firstScrewBlock) {
     firstScrewBlock.insertAdjacentElement('beforebegin', createSortOptions());
-    fetchAndAddInternalLvSort();
+    if (!isUtage) {
+      fetchAndAddInternalLvSort();
+    }
   }
 })(document);

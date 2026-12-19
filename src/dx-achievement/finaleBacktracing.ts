@@ -1,6 +1,5 @@
 import {BREAK_BASE_SCORE_MULTIPLIER, BREAK_BONUS_MULTIPLIER} from '../classic-layout/constants';
 import {BreakScore, BreakScoreMap} from '../classic-layout/types';
-import {roundFloat} from '../common/number-helper';
 
 function backtrace(
   judgements: ReadonlyArray<number>,
@@ -146,7 +145,7 @@ export function calculateDxAchvFromFinaleResult(
       achv += count * BREAK_BASE_SCORE_MULTIPLIER.get(score) * baseAchvPerBreak;
       achv += count * BREAK_BONUS_MULTIPLIER.get(score) * bonusAchvPerBreak;
     });
-    const achvText = roundFloat(achv, 'floor', 0.0001).toFixed(4);
+    const achvText = (Math.floor(achv * 10000 + 1e-9) / 10000).toFixed(4);
     possibleDxAchvs.set(achvText, dist);
   }
   console.log(possibleDxAchvs);

@@ -56,8 +56,7 @@ import {performLocalization} from './localizePage';
     pctPerNoteType.set('break', pctPerTap * 5.2);
 
     let finaleMaxAchv =
-      totalBaseScore > 0 ? (100 * 100 * countPerType.break) / totalBaseScore : 0;
-    finaleMaxAchv = Math.floor(finaleMaxAchv * 100) / 100;
+      totalBaseScore > 0 ? Math.floor((1000000 * countPerType.break) / totalBaseScore) / 100 : 0;
     finaleMaxAchv += 100;
 
     return [pctPerNoteType, finaleMaxAchv];
@@ -199,12 +198,9 @@ import {performLocalization} from './localizePage';
         }
         continue;
       }
-      const trackIndex = currentLine.indexOf('TRACK 0');
-      if (trackIndex >= 0) {
-        query.set(
-          QueryParam.Track,
-          'TRACK ' + currentLine.substring(trackIndex + 7, trackIndex + 8)
-        );
+      const trackMatch = currentLine.match(/TRACK 0*(\d+)/);
+      if (trackMatch) {
+        query.set(QueryParam.Track, 'TRACK ' + trackMatch[1]);
         const epochTime = getEpochTimeFromText(currentLine);
         if (!isNaN(epochTime)) {
           query.set(QueryParam.Date, String(epochTime));

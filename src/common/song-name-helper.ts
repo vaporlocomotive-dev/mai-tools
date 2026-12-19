@@ -59,13 +59,24 @@ export function getCachedSongGenre(idx: string): string {
 }
 
 export async function fetchSongGenre(idx: string): Promise<string> {
+  if (!idx) {
+    return '';
+  }
   const cachedGenre = getCachedSongGenre(idx);
   if (cachedGenre) {
     return cachedGenre;
   }
   const dom = await fetchSongDetailPage(idx);
-  const name = dom.body.querySelector('.m_5.f_15.break').textContent.trim();
-  const genre = dom.body.querySelector('.t_r.blue').textContent.trim();
+  const nameEl = dom.body?.querySelector('.m_5.f_15.break');
+  const genreEl = dom.body?.querySelector('.t_r.blue');
+  if (!nameEl || !genreEl) {
+    return '';
+  }
+  const name = nameEl.textContent?.trim() ?? '';
+  const genre = genreEl.textContent?.trim() ?? '';
+  if (!genre) {
+    return '';
+  }
   console.log(`${idx} is ${name} from ${genre}`);
   cachedGenreByIdx.set(idx, genre);
   return genre;

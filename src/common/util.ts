@@ -41,7 +41,7 @@ async function parseSongList(dom: Document) {
     const idx = getSongIdx(d);
     const name = getSongName(d);
     const isDx = getChartType(d);
-    const genre = name === 'Link' ? await fetchSongGenre(idx) : '';
+    const genre = name === 'Link' && idx ? await fetchSongGenre(idx) : '';
     songs.push({dx: isDx, name, genre});
   }
   return songs;

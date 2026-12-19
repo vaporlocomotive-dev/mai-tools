@@ -79,6 +79,11 @@ export function PlateProgressDetail(props: Props) {
     return null;
   }
   const activeDifficulties = DIFFICULTIES.filter((d) => songCount[d] > 0);
+  const effectiveDifficulty =
+    selectedDifficulty !== null && activeDifficulties.includes(selectedDifficulty)
+      ? selectedDifficulty
+      : null;
+  const effectivePlateType = plateType && plateType in versionInfo.plate_name ? plateType : null;
 
   return (
     <>
@@ -87,15 +92,15 @@ export function PlateProgressDetail(props: Props) {
         activeDifficulties={activeDifficulties}
         songCount={songCount}
         progressByPlate={progressByPlate}
-        selectedDifficulty={selectedDifficulty}
-        selectedPlateType={plateType}
+        selectedDifficulty={effectiveDifficulty}
+        selectedPlateType={effectivePlateType}
         plateNames={versionInfo.plate_name}
         selectPlateAndDifficulty={handleSelectPlateAndDifficulty}
       />
       <ChartRecordTable
-        d={selectedDifficulty}
+        d={effectiveDifficulty}
         versionInfo={versionInfo}
-        plateType={plateType}
+        plateType={effectivePlateType}
         progressByPlate={progressByPlate}
       />
     </>

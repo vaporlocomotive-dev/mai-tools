@@ -83,6 +83,16 @@ export const CandidateChartRecords = ({
     () => generateLevels(songDatabase.gameVer, minRatingForLevels),
     [songDatabase.gameVer, minRatingForLevels],
   );
+  const resolvedLevelToShow = levelToShow
+    ? levels.find((lv) => lv.title === levelToShow.title)
+    : undefined;
+  const resolvedMinorLvToShow =
+    resolvedLevelToShow &&
+    minorLvToShow != null &&
+    minorLvToShow >= resolvedLevelToShow.minLv &&
+    minorLvToShow <= resolvedLevelToShow.maxLv
+      ? minorLvToShow
+      : undefined;
 
   // Since CiRCLE, All Perfect adds one bonus point.
   const hasAllPerfectBonus = songDatabase.gameVer >= GameVersion.CiRCLE;
@@ -100,9 +110,13 @@ export const CandidateChartRecords = ({
       ? NEW_CANDIDATE_SONGS_POOL_SIZE
       : OLD_CANDIDATE_SONGS_POOL_SIZE;
     const lvFilter =
-      levelToShow && minorLvToShow != null
-        ? {title: levelToShow.title, minLv: minorLvToShow, maxLv: minorLvToShow}
-        : levelToShow;
+      resolvedLevelToShow && resolvedMinorLvToShow != null
+        ? {
+            title: resolvedLevelToShow.title,
+            minLv: resolvedMinorLvToShow,
+            maxLv: resolvedMinorLvToShow,
+          }
+        : resolvedLevelToShow;
     const includeAllPerfect = hasAllPerfectBonus && includeAp;
     return showPlayed
       ? getCandidateCharts(includeAllPerfect, records, topCount, poolSize, lvFilter)
@@ -117,8 +131,8 @@ export const CandidateChartRecords = ({
     topCount,
     minRating,
     showPlayed,
-    levelToShow,
-    minorLvToShow,
+    resolvedLevelToShow,
+    resolvedMinorLvToShow,
     hasAllPerfectBonus,
     includeAp,
   ]);
@@ -138,12 +152,12 @@ export const CandidateChartRecords = ({
   const selectLv = useCallback(
     (evt: SyntheticEvent<HTMLSelectElement>) => {
       const majorLv = levels.find((lv) => evt.currentTarget.value === lv.title);
-      if (!majorLv || levelToShow !== majorLv) {
+      if (!majorLv || resolvedLevelToShow !== majorLv) {
         setMinorLvToShow(null);
       }
       setLevelToShow(majorLv);
     },
-    [levels, levelToShow],
+    [levels, resolvedLevelToShow],
   );
   const selectMinorLv = useCallback(
     (evt: SyntheticEvent<HTMLSelectElement>) => {
@@ -180,7 +194,7 @@ export const CandidateChartRecords = ({
     }
   }
   const hasMore = candidates.length > CANDIDATE_SONGS_LIMIT;
-  const minorLvs = levelToShow ? getMinorLevels(levelToShow) : [];
+  const minorLvs = resolvedLevelToShow ? getMinorLevels(resolvedLevelToShow) : [];
 
   const messages = CommonMessages[useLanguage()];
   return (
@@ -203,7 +217,7 @@ export const CandidateChartRecords = ({
       <div>
         <select
           className="candidateLvSelect"
-          value={levelToShow?.title || '--'}
+          value={resolvedLevelToShow?.title || '--'}
           onChange={selectLv}
         >
           <option value="--">
@@ -218,11 +232,11 @@ export const CandidateChartRecords = ({
         {minorLvs.length ? (
           <select
             className="candidateMinorLvSelect"
-            value={minorLvToShow == null ? '--' : minorLvToShow.toFixed(1)}
+            value={resolvedMinorLvToShow == null ? '--' : resolvedMinorLvToShow.toFixed(1)}
             onChange={selectMinorLv}
           >
             <option value="--">
-              {messages.all} {levelToShow.title}
+              {messages.all} {resolvedLevelToShow.title}
             </option>
             {minorLvs.map((lv) => (
               <option key={lv.toFixed(1)} value={lv.toFixed(1)}>

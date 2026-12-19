@@ -92,7 +92,7 @@ declare global {
   function getTrack(e: HTMLElement) {
     return (
       e.querySelector('.playlog_top_container .sub_title .f_b') as HTMLElement
-    ).innerText.replace('0', '');
+    ).innerText.replace(/\b0(\d)/, '$1');
   }
 
   function getPlayDate(e: HTMLElement) {

@@ -10,18 +10,28 @@ export async function cached<T>(
   onCacheMiss: () => Promise<T>,
   now: number = Date.now()
 ): Promise<T> {
-  const item = window.localStorage.getItem(key);
+  let item: string | null = null;
+  try {
+    item = window.localStorage.getItem(key);
+  } catch (err) {
+    console.warn(`Failed to read cache key ${key}`, err);
+    item = null;
+  }
   if (item) {
-    let parsed: unknown;
+    let parsed: unknown = null;
     try {
       parsed = JSON.parse(item);
     } catch {
-      expireCache(key);
       parsed = null;
     }
-    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    if (
+      parsed !== null &&
+      typeof parsed === 'object' &&
+      !Array.isArray(parsed) &&
+      'value' in parsed
+    ) {
       const {value, expiration} = parsed as {value: T; expiration: unknown};
-      if (typeof expiration === 'number') {
+      if (typeof expiration === 'number' && Number.isFinite(expiration)) {
         if (expiration > now) {
           // valid
           // console.log(`Found cache: ${key}=${value}`);
@@ -36,14 +46,22 @@ export async function cached<T>(
 
   // not found
   const value = await onCacheMiss();
-  addToCache(key, value, durationMs);
+  addToCache(key, value, durationMs, now);
   return value;
 }
 
 export function addToCache<T>(key: string, value: T, durationMs: number, now: number = Date.now()) {
-  window.localStorage.setItem(key, JSON.stringify({value, expiration: now + durationMs}));
+  try {
+    window.localStorage.setItem(key, JSON.stringify({value, expiration: now + durationMs}));
+  } catch (err) {
+    console.warn(`Failed to write cache key ${key}`, err);
+  }
 }
 
 export function expireCache(key: string) {
-  window.localStorage.removeItem(key);
+  try {
+    window.localStorage.removeItem(key);
+  } catch (err) {
+    console.warn(`Failed to remove cache key ${key}`, err);
+  }
 }

@@ -42,9 +42,12 @@ export function getPlayerName(n: HTMLElement) {
 }
 
 export function getPlayerGrade(n: Document | HTMLElement) {
-  const gradeImg = n.querySelector('.user_data_block_line ~ img.h_25');
+  const gradeImg = n.querySelector('.user_data_block_line ~ img.h_25[src*="grade_"]');
   if (gradeImg instanceof HTMLImageElement) {
     const gradeIdx = gradeImg.src.lastIndexOf('grade_');
+    if (gradeIdx < 0) {
+      return null;
+    }
     return gradeImg.src.substring(gradeIdx + 6, gradeIdx + 8);
   }
   return null;
@@ -98,20 +101,25 @@ export function getSyncStatus(row: HTMLElement, isFriendScore = false) {
  */
 export function getFriendDxStar(row: HTMLElement): number {
   const img = row.querySelector('tr:first-child td:last-child img') as HTMLImageElement;
-  if (!img) {
+  if (!img || !img.src) {
     return 0;
   }
-  const imgPath = new URL(img.src).pathname;
-  const dxStar = imgPath.substring(imgPath.lastIndexOf('_') + 1, imgPath.lastIndexOf('.'));
+  let dxStar = '';
   try {
+    const baseUrl = typeof document !== 'undefined' ? document.location?.href : undefined;
+    const imgPath =
+      baseUrl && baseUrl !== 'about:blank'
+        ? new URL(img.src, baseUrl).pathname
+        : new URL(img.src).pathname;
+    dxStar = imgPath.substring(imgPath.lastIndexOf('_') + 1, imgPath.lastIndexOf('.'));
     const dxStarInt = parseInt(dxStar);
     if (isNaN(dxStarInt) || dxStarInt < 0) {
       console.warn('invalid dx star ' + dxStar);
       return 0;
     }
     return dxStarInt;
-  } catch (err) {
-    console.warn('invalid dx star ' + dxStar);
+  } catch {
+    console.warn('invalid dx star ' + (dxStar || img.src));
   }
   return 0;
 }

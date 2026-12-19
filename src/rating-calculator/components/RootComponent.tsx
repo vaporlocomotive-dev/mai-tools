@@ -1,6 +1,8 @@
 import {SyntheticEvent, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {ChartRecord} from '../../common/chart-record';
+import {ChartType} from '../../common/chart-type';
+import {Difficulty} from '../../common/difficulties';
 import {
   GameRegion,
   getGameRegionFromOrigin,
@@ -200,7 +202,8 @@ export const RootComponent = () => {
 
   useEffect(() => {
     if (ratingData) {
-      setTimeout(() => location.assign('#ratingOutput'), 0);
+      const timer = setTimeout(() => location.assign('#ratingOutput'), 0);
+      return () => clearTimeout(timer);
     }
   }, [ratingData]);
 
@@ -355,6 +358,19 @@ function readPlayerScoresFromQueryParams(qp: URLSearchParams, songDb: SongDataba
     const isAp = (chartTypeAndAps[i] & 4) !== 0; // 3rd bit for AP status
     const difficulty = difficulties[i];
     const achievement = achievements[i];
+    if (
+      (chartType !== ChartType.STANDARD && chartType !== ChartType.DX) ||
+      !Number.isInteger(difficulty) ||
+      difficulty < Difficulty.BASIC ||
+      difficulty > Difficulty.ReMASTER ||
+      !Number.isFinite(achievement) ||
+      achievement < 0 ||
+      achievement > 101
+    ) {
+      console.warn('Invalid score query param for', ico, chartType, difficulty, achievement);
+      failed = true;
+      return;
+    }
     const props = songDb.getSongPropsByIco(ico, chartType);
     if (!props) {
       console.warn('Could not find song for', ico, chartType, difficulty, achievement);
@@ -362,6 +378,11 @@ function readPlayerScoresFromQueryParams(qp: URLSearchParams, songDb: SongDataba
       return;
     }
     const lv = props.lv[difficulty];
+    if (typeof lv !== 'number' || !Number.isFinite(lv) || lv === 0) {
+      console.warn('Invalid level for', ico, chartType, difficulty, lv);
+      failed = true;
+      return;
+    }
     const r: ChartRecord = {
       songName: props.name,
       genre: props.genre,
