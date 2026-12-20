@@ -1,6 +1,6 @@
 import {fixTimezone, formatDate} from '../common/date-util';
 import {isMaimaiNetOrigin} from '../common/game-region';
-import {sanitizeFilename} from '../common/security';
+import {createSafeImageObjectUrl, sanitizeFilename} from '../common/security';
 
 (function (d) {
   const DIFF_REGEX = /music_(\w+)_score_back/;
@@ -42,9 +42,16 @@ import {sanitizeFilename} from '../common/security';
     ) {
       throw new Error(`Refusing to fetch photo from untrusted origin: ${url.origin}`);
     }
-    return fetch(url.href)
-      .then((res) => res.blob())
-      .then((b) => URL.createObjectURL(b));
+    const res = await fetch(url.href);
+    if (!res.ok) {
+      throw new Error(`Failed to fetch photo: ${res.status}`);
+    }
+    const blob = await res.blob();
+    const objectUrl = createSafeImageObjectUrl(blob);
+    if (!objectUrl) {
+      throw new Error(`Refusing non-image photo response: ${blob.type}`);
+    }
+    return objectUrl;
   }
 
   function addLinkToSongname(row: HTMLElement, href: string, filename: string) {
@@ -85,5 +92,5 @@ import {sanitizeFilename} from '../common/security';
       }
     }
   }
-  main();
+  main().catch((err) => console.warn(err));
 })(document);

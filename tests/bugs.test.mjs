@@ -619,7 +619,7 @@ test('Bug 10: album-download-helper sanitizes illegal filename characters', asyn
   await withDomGlobals(
     {
       document: doc,
-      fetch: async () => ({blob: async () => ({})}),
+      fetch: async () => ({ok: true, blob: async () => new Blob(['img'], {type: 'image/jpeg'})}),
       URL: fakeURL,
     },
     async () => {

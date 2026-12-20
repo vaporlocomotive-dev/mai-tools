@@ -8,7 +8,7 @@ export type LevelDef = {
 
 export const MAX_LEVEL = 15;
 
-const MIN_LEVEL = 1;
+export const MIN_LEVEL = 1;
 
 export function getMaxMinorBeforePlus(gameVer: GameVersion): number {
   return gameVer > GameVersion.BUDDiES ? 0.5 : 0.6;

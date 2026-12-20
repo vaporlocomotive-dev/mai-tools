@@ -76,17 +76,19 @@ export class MagicApi {
       console.warn(error.message);
       return Promise.reject(error);
     }
+    let parsed: unknown;
     try {
-      const parsed = await res.json();
-      if (!Array.isArray(parsed)) {
-        console.warn(`Invalid magic payload for ${gameVer}`);
-        return [];
-      }
-      return parsed;
+      parsed = await res.json();
     } catch (err) {
       console.warn(`Failed to parse magic ${gameVer}`, err);
-      return [];
+      throw err instanceof Error ? err : new Error(`Failed to parse magic ${gameVer}`);
     }
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      const error = new Error(`Invalid magic payload for ${gameVer}`);
+      console.warn(error.message);
+      throw error;
+    }
+    return parsed;
   }
 
   async loadMagic(gameVer: GameVersion): Promise<SongProperties[]> {

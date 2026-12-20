@@ -260,9 +260,9 @@ declare global {
           visitedSongs.add(getSongNicknameWithChartType(s.name, s.genre, s.dx)),
         );
         for (const r of recentRecords) {
-          if (
-            !visitedSongs.has(getSongNicknameWithChartType(r.songName, r.genre, r.chartType))
-          ) {
+          const songKey = getSongNicknameWithChartType(r.songName, r.genre, r.chartType);
+          if (!visitedSongs.has(songKey)) {
+            visitedSongs.add(songKey);
             allSongs.push({
               dx: r.chartType,
               name: r.songName,

@@ -28,16 +28,27 @@ const MessagesByLang = {
   },
 };
 
+function parsePositiveInt(raw: string | null): number | null {
+  if (!raw) {
+    return null;
+  }
+  const value = parseInt(raw, 10);
+  return !isNaN(value) && value > 0 ? value : null;
+}
+
 export const RecommendedLevels = () => {
   const queryParams = new URLSearchParams(location.search);
   const [targetRating, setTargetRating] = useState(
     () =>
-      parseInt(queryParams.get(QueryParam.TargetRating)) ||
-      parseInt(loadUserPreference(UserPreference.TargetRating)) ||
+      parsePositiveInt(queryParams.get(QueryParam.TargetRating)) ||
+      parsePositiveInt(loadUserPreference(UserPreference.TargetRating)) ||
       DEFAULT_TARGET_RATING,
   );
+  const [inputValue, setInputValue] = useState(() => String(targetRating));
   const handleTargetRatingChange = (e: React.SyntheticEvent<HTMLInputElement>) => {
-    const rating = parseInt(e.currentTarget.value);
+    const rawValue = e.currentTarget.value;
+    setInputValue(rawValue);
+    const rating = parseInt(rawValue, 10);
     if (isNaN(rating) || rating <= 0) {
       return;
     }
@@ -59,7 +70,7 @@ export const RecommendedLevels = () => {
           className="targetRating"
           onChange={handleTargetRatingChange}
           type="number"
-          value={targetRating}
+          value={inputValue}
         ></input>
       </label>
       <table className="lookupTable recLvTable">

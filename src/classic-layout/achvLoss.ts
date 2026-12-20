@@ -46,21 +46,27 @@ export function calculateAchvLoss(
             breakDistribution.get(2500) * (1 - BREAK_BONUS_MULTIPLIER.get(2500))) /
           totalBreakCount;
         dxNoteLoss.great =
-          ((breakDistribution.get(2000) * (1 - BREAK_BASE_SCORE_MULTIPLIER.get(2000)) +
-            breakDistribution.get(1500) * (1 - BREAK_BASE_SCORE_MULTIPLIER.get(1500)) +
-            breakDistribution.get(1250) * (1 - BREAK_BASE_SCORE_MULTIPLIER.get(1250))) *
-            baseScore) /
-            scorePerPercentage +
+          (scorePerPercentage > 0
+            ? ((breakDistribution.get(2000) * (1 - BREAK_BASE_SCORE_MULTIPLIER.get(2000)) +
+                breakDistribution.get(1500) * (1 - BREAK_BASE_SCORE_MULTIPLIER.get(1500)) +
+                breakDistribution.get(1250) * (1 - BREAK_BASE_SCORE_MULTIPLIER.get(1250))) *
+                baseScore) /
+              scorePerPercentage
+            : 0) +
           (breakDistribution.get(2000) * (1 - BREAK_BONUS_MULTIPLIER.get(2000)) +
             breakDistribution.get(1500) * (1 - BREAK_BONUS_MULTIPLIER.get(1500)) +
             breakDistribution.get(1250) * (1 - BREAK_BONUS_MULTIPLIER.get(1250))) /
             totalBreakCount;
         dxNoteLoss.good =
-          (breakDistribution.get(1000) * (1 - BREAK_BASE_SCORE_MULTIPLIER.get(1000)) * baseScore) /
-            scorePerPercentage +
+          (scorePerPercentage > 0
+            ? (breakDistribution.get(1000) * (1 - BREAK_BASE_SCORE_MULTIPLIER.get(1000)) * baseScore) /
+              scorePerPercentage
+            : 0) +
           (breakDistribution.get(1000) * (1 - BREAK_BONUS_MULTIPLIER.get(1000))) / totalBreakCount;
         dxNoteLoss.miss =
-          (breakDistribution.get(0) * baseScore) / scorePerPercentage +
+          (scorePerPercentage > 0
+            ? (breakDistribution.get(0) * baseScore) / scorePerPercentage
+            : 0) +
           breakDistribution.get(0) / totalBreakCount;
         dxNoteLoss.total = Object.values(dxNoteLoss).reduce((a, b) => a + b, 0);
       }
@@ -75,7 +81,7 @@ export function calculateAchvLoss(
       finaleNoteLoss.miss = judgements.miss * baseScore;
       finaleNoteLoss.total = Object.values(finaleNoteLoss).reduce((a, b) => a + b, 0);
       for (const [j, loss] of Object.entries(finaleNoteLoss)) {
-        dxNoteLoss[j as MapKey] = loss / scorePerPercentage;
+        dxNoteLoss[j as MapKey] = scorePerPercentage > 0 ? loss / scorePerPercentage : 0;
       }
     }
     for (const [j, loss] of Object.entries(finaleNoteLoss)) {

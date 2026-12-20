@@ -70,18 +70,22 @@ export function calculateScoreInfo(
 
   // Figure out break distribution
   const scorePerPercentage = totalBaseScore / 100;
-  const playerRegularNotePercentage = playerRegularNoteScore / scorePerPercentage;
+  const playerRegularNotePercentage =
+    scorePerPercentage > 0 ? playerRegularNoteScore / scorePerPercentage : 0;
   const remainingAchievement = playerAchievement - playerRegularNotePercentage;
-  const basePercentagePerBreak = BASE_SCORE_PER_TYPE.break / scorePerPercentage;
+  const basePercentagePerBreak =
+    scorePerPercentage > 0 ? BASE_SCORE_PER_TYPE.break / scorePerPercentage : 0;
   const validBreakDistributions: BreakScoreMap[] = [];
   const breakJudgements = judgementsPerType.get('break');
-  walkBreakDistributions(
-    validBreakDistributions,
-    new Map(),
-    convertJudgementsToArray(breakJudgements), // Make a copy of breakJudgements
-    remainingAchievement,
-    basePercentagePerBreak,
-  );
+  if (scorePerPercentage > 0) {
+    walkBreakDistributions(
+      validBreakDistributions,
+      new Map(),
+      convertJudgementsToArray(breakJudgements), // Make a copy of breakJudgements
+      remainingAchievement,
+      basePercentagePerBreak,
+    );
+  }
   console.log('valid break distributions', validBreakDistributions);
   let breakDistribution = validBreakDistributions[Math.floor(validBreakDistributions.length / 2)];
   if (!breakDistribution) {
@@ -117,26 +121,42 @@ export function calculateScoreInfo(
     score: playerTotalNoteScore,
     isMax: playerTotalNoteScore === maxNoteScore,
   });
-  const finaleAchievement = roundFloat(playerTotalNoteScore / scorePerPercentage, 'floor', 0.01);
-  const finaleMaxAchievement = roundFloat(maxNoteScore / scorePerPercentage, 'floor', 0.01);
+  const finaleAchievement =
+    scorePerPercentage > 0
+      ? roundFloat(playerTotalNoteScore / scorePerPercentage, 'floor', 0.01)
+      : 0;
+  const finaleMaxAchievement =
+    scorePerPercentage > 0 ? roundFloat(maxNoteScore / scorePerPercentage, 'floor', 0.01) : 0;
 
   // Figure out player achv per note type
   console.log('player score per note type', playerScorePerType);
   const dxAchvPerType = new Map();
   dxAchvPerType.set('tap', {
-    score: roundFloat(playerScorePerType.get('tap').score / scorePerPercentage, 'round', 0.0001),
+    score:
+      scorePerPercentage > 0
+        ? roundFloat(playerScorePerType.get('tap').score / scorePerPercentage, 'round', 0.0001)
+        : 0,
     isMax: playerScorePerType.get('tap').isMax,
   });
   dxAchvPerType.set('hold', {
-    score: roundFloat(playerScorePerType.get('hold').score / scorePerPercentage, 'round', 0.0001),
+    score:
+      scorePerPercentage > 0
+        ? roundFloat(playerScorePerType.get('hold').score / scorePerPercentage, 'round', 0.0001)
+        : 0,
     isMax: playerScorePerType.get('hold').isMax,
   });
   dxAchvPerType.set('slide', {
-    score: roundFloat(playerScorePerType.get('slide').score / scorePerPercentage, 'round', 0.0001),
+    score:
+      scorePerPercentage > 0
+        ? roundFloat(playerScorePerType.get('slide').score / scorePerPercentage, 'round', 0.0001)
+        : 0,
     isMax: playerScorePerType.get('slide').isMax,
   });
   dxAchvPerType.set('touch', {
-    score: roundFloat(playerScorePerType.get('touch').score / scorePerPercentage, 'round', 0.0001),
+    score:
+      scorePerPercentage > 0
+        ? roundFloat(playerScorePerType.get('touch').score / scorePerPercentage, 'round', 0.0001)
+        : 0,
     isMax: playerScorePerType.get('touch').isMax,
   });
   dxAchvPerType.set('break', {
@@ -168,7 +188,7 @@ export function calculateScoreInfo(
 
   // Figure out percentage per note
   const pctPerNoteType = new Map();
-  const pctPerTap = 500 / scorePerPercentage;
+  const pctPerTap = scorePerPercentage > 0 ? 500 / scorePerPercentage : 0;
   const bonusPctPerBreak = totalBreakCount > 0 ? 1 / totalBreakCount : 0;
   pctPerNoteType.set('tap', pctPerTap);
   pctPerNoteType.set('hold', pctPerTap * 2);

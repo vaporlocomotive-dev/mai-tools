@@ -165,6 +165,9 @@ export async function fetchFriendScores(
   songDb: SongDatabase
 ): Promise<ChartRecord[]> {
   const dom = await fetchFriendScoresPage(friendIdx, difficulty);
+  if (!dom) {
+    return [];
+  }
   const rows = dom.querySelectorAll('.main_wrapper.t_c .m_15') as NodeListOf<HTMLElement>;
   const state = {genre: ''};
   const recordsWithNull = Array.from(rows).map((row) => processRow(row, difficulty, songDb, state));
@@ -215,6 +218,9 @@ export async function fetchFriendScoresFull(
   withDxStar = false
 ): Promise<FullChartRecord[]> {
   const achvVsDom = await fetchFriendScoresPage(friendIdx, difficulty);
+  if (!achvVsDom) {
+    return [];
+  }
   const rows = achvVsDom.querySelectorAll('.main_wrapper.t_c .m_15') as NodeListOf<HTMLElement>;
   const state = {genre: ''};
   const recordsWithNull = Array.from(rows).map((row) =>
@@ -222,14 +228,16 @@ export async function fetchFriendScoresFull(
   );
   if (withDxStar) {
     const dxScoreVsDom = await fetchFriendScoresPage(friendIdx, difficulty, true);
-    const dxScoreRows = dxScoreVsDom.querySelectorAll(
-      '.main_wrapper.t_c .m_15'
-    ) as NodeListOf<HTMLElement>;
-    const dxState = {genre: ''};
-    const dxScoreRecordsWithNull = Array.from(dxScoreRows).map((row) =>
-      processDxScoreRow(row, difficulty, dxState)
-    );
-    addDxStarInfoToRecords(recordsWithNull, dxScoreRecordsWithNull);
+    if (dxScoreVsDom) {
+      const dxScoreRows = dxScoreVsDom.querySelectorAll(
+        '.main_wrapper.t_c .m_15'
+      ) as NodeListOf<HTMLElement>;
+      const dxState = {genre: ''};
+      const dxScoreRecordsWithNull = Array.from(dxScoreRows).map((row) =>
+        processDxScoreRow(row, difficulty, dxState)
+      );
+      addDxStarInfoToRecords(recordsWithNull, dxScoreRecordsWithNull);
+    }
   }
   return recordsWithNull.filter((record) => record != null);
 }

@@ -578,7 +578,7 @@ test('R3-10a: album-download-helper skips non-photo black_block and avoids refet
       document: doc,
       fetch: async () => {
         fetchCount += 1;
-        return {blob: async () => ({})};
+        return {ok: true, blob: async () => new Blob(['img'], {type: 'image/jpeg'})};
       },
       URL: fakeURL,
     },

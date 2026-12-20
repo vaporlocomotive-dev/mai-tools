@@ -28,7 +28,7 @@ function getRecordWithRating(
     version = songProps.debut;
     const lv = songProps.lv[record.difficulty];
     if (typeof lv === 'number' && lv !== 0) {
-      level = Math.abs(lv);
+      level = lv;
     }
   }
   const baseRating = getRating(level, record.achievement);

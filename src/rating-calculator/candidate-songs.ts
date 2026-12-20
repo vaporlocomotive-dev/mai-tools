@@ -64,6 +64,18 @@ function getNextRating(
       };
     }
   }
+  if (includeAllPerfect && (!record.fcap || !record.fcap.includes('AP'))) {
+    const [minRt] = calculateRatingRange(record.level, RANK_SSS_PLUS);
+    const rating = 1 + minRt;
+    if (rating > lowestRating) {
+      return {
+        delta: rating - lowestRating,
+        rating,
+        name: 'AP',
+        cost: RANK_SSS_PLUS.minAchv - record.achievement + (101 - RANK_SSS_PLUS.minAchv) / 2,
+      };
+    }
+  }
   return null;
 }
 

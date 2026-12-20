@@ -58,8 +58,17 @@ function parseQueryParams(qp: URLSearchParams, dft = defaultPlayRecord): PlayRec
   const syncStatus = getQueryParam(qp, QueryParam.SyncStatus);
   // TODO: handling NaN for parseInt
   const difficulty = getDifficultyName(parseInt(rawDifficulty));
+  const parsedDate = parseInt(date, 10);
+  const validDate =
+    Number.isFinite(parsedDate) && !isNaN(new Date(parsedDate).getTime())
+      ? parsedDate
+      : parseInt(dft.date, 10);
+  const parsedAchievement = parseFloat(achievement);
+  if (!Number.isFinite(parsedAchievement)) {
+    throw new Error('Invalid achievement');
+  }
   return {
-    date: formatDate(new Date(parseInt(date))),
+    date: formatDate(new Date(validDate)),
     place,
     track,
     songTitle,
@@ -68,7 +77,7 @@ function parseQueryParams(qp: URLSearchParams, dft = defaultPlayRecord): PlayRec
     noteJudgements: parseJudgements(noteDetails),
     combo: combo && combo.replace('/', ' / '),
     highScore: highScore === '1',
-    achievement: parseFloat(achievement),
+    achievement: parsedAchievement,
   };
 }
 
@@ -165,7 +174,7 @@ export const RootComponent = () => {
         break;
       }
       case 'rankImage':
-        if (typeof evt.data.title === 'string') {
+        if (typeof evt.data.title === 'string' && evt.data.title.length > 0) {
           const title = evt.data.title;
           const url = createSafeImageObjectUrl(evt.data.img);
           if (url) {
