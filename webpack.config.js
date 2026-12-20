@@ -52,7 +52,11 @@ module.exports = (env) => ({
   },
   plugins: [
     new CopyPlugin({
-      patterns: [{from: 'public/', to: './'}],
+      patterns: [
+        {from: 'public/', to: './'},
+        {from: 'install-mai-tools.user.js', to: './', info: {minimized: true}},
+        {from: 'install-mai-tools.meta.js', to: './', info: {minimized: true}},
+      ],
     }),
   ],
 });

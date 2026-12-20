@@ -429,7 +429,7 @@ test('R4-1: dx-achievement avoids float floor underflow and computes true numeri
 
     // DxAchievementCalculator renders true numeric range including 98.6555% even when map keys are non-monotonic
     const doc = createMockDocument([], {
-      origin: 'https://hvboq.github.io',
+      origin: 'https://vaporlocomotive-dev.github.io',
       pathname: '/mai-tools/dx-achievement/',
       search: '?ac=98.16&ts=294500&bs=17000&bj=3-6-0-0',
     });
@@ -613,7 +613,7 @@ test('R4-3: analyze-rating-in-newtab deduplicates locked songs played on multipl
             },
           };
           listeners[0]({
-            origin: 'https://hvboq.github.io',
+            origin: 'https://vaporlocomotive-dev.github.io',
             source,
             data: {action: 'ready', payload: 'en-US'},
           });
@@ -813,7 +813,7 @@ test('R4-5: rating-calculator RootComponent rejects malformed share query params
 
   async function mountWithSearch(search) {
     const doc = createMockDocument([], {
-      origin: 'https://hvboq.github.io',
+      origin: 'https://vaporlocomotive-dev.github.io',
       pathname: '/mai-tools/rating-calculator/',
       search,
     });
@@ -1237,7 +1237,7 @@ test('R4-10: score-converter preserves TRACK 10/20 and strips leading zero; char
           new MockElement('a', {id: 'bookmarklet'}),
         ]),
       ],
-      {origin: 'https://hvboq.github.io', pathname: '/mai-tools/chart-info/', search},
+      {origin: 'https://vaporlocomotive-dev.github.io', pathname: '/mai-tools/chart-info/', search},
     );
 
   // chart-info parses TRACK 10 and date into query params
@@ -1422,7 +1422,7 @@ test('R4-11: song-detail-helper & score-sort preserve UTAGE "?" level and re-run
 test('R4-13: RecommendedLevels rejects negative targetRating and allows clearing controlled input', () => {
   // Negative query param and negative localStorage pref fall back to DEFAULT_TARGET_RATING (12000)
   const negDoc = createMockDocument([], {
-    origin: 'https://hvboq.github.io',
+    origin: 'https://vaporlocomotive-dev.github.io',
     pathname: '/mai-tools/rating-visualizer/',
     search: '?targetRating=-500',
   });
@@ -1445,7 +1445,7 @@ test('R4-13: RecommendedLevels rejects negative targetRating and allows clearing
 
   // Clearing the controlled input is allowed without snapping back, and valid positive input updates targetRating & localStorage
   const cleanDoc = createMockDocument([], {
-    origin: 'https://hvboq.github.io',
+    origin: 'https://vaporlocomotive-dev.github.io',
     pathname: '/mai-tools/rating-visualizer/',
     search: '',
   });
@@ -1617,7 +1617,7 @@ test('R4-15: classic-layout guards all-zero notes, invalid ?dt/?ac params, and e
   suppressConsole(['log', 'warn'], () => {
     for (const dt of ['abc', '99999999999999999']) {
       const dtDoc = createMockDocument([], {
-        origin: 'https://hvboq.github.io',
+        origin: 'https://vaporlocomotive-dev.github.io',
         pathname: '/mai-tools/classic-layout/',
         search: `?dt=${dt}&ac=100.0`,
       });
@@ -1632,7 +1632,7 @@ test('R4-15: classic-layout guards all-zero notes, invalid ?dt/?ac params, and e
   // ?ac=abc renders error without NaN％
   suppressConsole(['log', 'warn', 'error'], () => {
     const acDoc = createMockDocument([], {
-      origin: 'https://hvboq.github.io',
+      origin: 'https://vaporlocomotive-dev.github.io',
       pathname: '/mai-tools/classic-layout/',
       search: '?ac=abc',
     });
@@ -1648,7 +1648,7 @@ test('R4-15: classic-layout guards all-zero notes, invalid ?dt/?ac params, and e
     const opener = {postMessage() {}};
     const listeners = [];
     const doc = createMockDocument([], {
-      origin: 'https://hvboq.github.io',
+      origin: 'https://vaporlocomotive-dev.github.io',
       pathname: '/mai-tools/classic-layout/',
       search: '?ac=100.5',
     });

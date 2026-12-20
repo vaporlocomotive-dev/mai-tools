@@ -24,8 +24,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MAI_TOOLS_ALLOWED_ORIGIN: https://hvboq.github.io
-  MAI_TOOLS_HOSTED_BASE_URL: https://hvboq.github.io/mai-tools
+  MAI_TOOLS_ALLOWED_ORIGIN: https://vaporlocomotive-dev.github.io
+  MAI_TOOLS_HOSTED_BASE_URL: https://vaporlocomotive-dev.github.io/mai-tools
 
 jobs:
   build:
@@ -216,7 +216,7 @@ jobs:
           )
 
           for file in "${ORIGIN_CHECK_FILES[@]}"; do
-            for forbidden in "cdpn.io" "myjian.github.io" "http://localhost:8080"; do
+            for forbidden in "cdpn.io" "myjian.github.io" "hvboq.github.io" "http://localhost:8080"; do
               if grep -Fq "$forbidden" "$STAGE_DIR/$file"; then
                 echo "Forbidden origin '$forbidden' found in $file" >&2
                 exit 1

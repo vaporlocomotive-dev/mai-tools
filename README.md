@@ -4,10 +4,10 @@ This workspace contains userscript URLs and bundled extension packages for `mai-
 
 ## 1. Userscript subscription URLs
 
-- jsDelivr install URL: `https://cdn.jsdelivr.net/gh/hvboq/mai-tools@gh-pages/install-mai-tools.user.js`
-- jsDelivr metadata URL: `https://cdn.jsdelivr.net/gh/hvboq/mai-tools@gh-pages/install-mai-tools.meta.js`
-- GitHub Raw install URL: `https://raw.githubusercontent.com/hvboq/mai-tools/gh-pages/install-mai-tools.user.js`
-- GitHub Pages loader URL: `https://hvboq.github.io/mai-tools/install-mai-tools.user.js`
+- jsDelivr install URL: `https://cdn.jsdelivr.net/gh/vaporlocomotive-dev/mai-tools@gh-pages/install-mai-tools.user.js`
+- jsDelivr metadata URL: `https://cdn.jsdelivr.net/gh/vaporlocomotive-dev/mai-tools@gh-pages/install-mai-tools.meta.js`
+- GitHub Raw install URL: `https://raw.githubusercontent.com/vaporlocomotive-dev/mai-tools/gh-pages/install-mai-tools.user.js`
+- GitHub Pages loader URL: `https://vaporlocomotive-dev.github.io/mai-tools/install-mai-tools.user.js`
 
 `install-mai-tools.user.js` and `install-mai-tools.meta.js` are suitable for script managers that can subscribe to a remote userscript URL, including tools that track `@updateURL` and `@downloadURL`.
 
@@ -15,7 +15,7 @@ This workspace contains userscript URLs and bundled extension packages for `mai-
 
 Recommended install URL for userscript managers:
 
-- `https://cdn.jsdelivr.net/gh/hvboq/mai-tools@gh-pages/install-mai-tools.user.js`
+- `https://cdn.jsdelivr.net/gh/vaporlocomotive-dev/mai-tools@gh-pages/install-mai-tools.user.js`
 
 For a native extension install, load the folder below with `chrome://extensions` -> `Load unpacked`.
 
@@ -29,7 +29,7 @@ archive and loaded with `chrome.runtime.getURL`.
 
 Recommended install URL for userscript managers:
 
-- `https://cdn.jsdelivr.net/gh/hvboq/mai-tools@gh-pages/install-mai-tools.user.js`
+- `https://cdn.jsdelivr.net/gh/vaporlocomotive-dev/mai-tools@gh-pages/install-mai-tools.user.js`
 
 For a native extension install, load the folder below with `about:debugging` -> `This Firefox` -> `Load Temporary Add-on`, then choose `manifest.json`.
 
@@ -43,7 +43,7 @@ archive and loaded from the extension package.
 
 Recommended install URL for userscript managers:
 
-- `https://cdn.jsdelivr.net/gh/hvboq/mai-tools@gh-pages/install-mai-tools.user.js`
+- `https://cdn.jsdelivr.net/gh/vaporlocomotive-dev/mai-tools@gh-pages/install-mai-tools.user.js`
 
 For Samsung Internet for Android, use the folder below as a WebExtension candidate when
 validating with Samsung's extension program tooling.
@@ -60,9 +60,9 @@ review/approval before public release. See `extensions/samsung-internet/README.m
   store submission. Rebuild and repackage them whenever source code changes.
 - Distribution versions are generated from the source repository commit date and count
   unless `MAI_TOOLS_VERSION` is set explicitly.
-- The scheduled distribution workflow and GitHub Pages deploy build the upstream
-  `myjian/mai-tools` `gh-pages` branch, then write/serve the generated artifacts
-  from this repository.
+- The `update-distribution.yml` and `webpack.yml` workflows build directly from this
+  repository's `gh-pages` branch (there is no scheduled upstream sync), then
+  write/serve the generated artifacts from this repository.
 - The userscript remains a remote loader because userscript managers use `@downloadURL`
   and `@updateURL` for subscription-style updates.
 - If you only need AdGuard or Unicorn Pro subscription delivery, the jsDelivr userscript URL is the simplest stable URL to expose.

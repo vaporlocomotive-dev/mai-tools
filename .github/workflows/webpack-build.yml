@@ -9,11 +9,12 @@ permissions:
   contents: read
 
 env:
-  MAI_TOOLS_HOSTED_BASE_URL: https://hvboq.github.io/mai-tools
+  MAI_TOOLS_HOSTED_BASE_URL: https://vaporlocomotive-dev.github.io/mai-tools
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Check out repository
@@ -45,7 +46,7 @@ jobs:
             echo "Expected hosted base URL not found in build/scripts/all-in-one.js: $MAI_TOOLS_HOSTED_BASE_URL" >&2
             exit 1
           fi
-          for forbidden in "https://myjian.github.io" "https://cdpn.io" "http://localhost:8080"; do
+          for forbidden in "myjian.github.io" "hvboq.github.io" "cdpn.io" "http://localhost:8080"; do
             if grep -Fq "$forbidden" build/scripts/all-in-one.js; then
               echo "Forbidden origin found in build/scripts/all-in-one.js: $forbidden" >&2
               exit 1
@@ -53,6 +54,7 @@ jobs:
           done
 
       - name: Upload Artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: build/

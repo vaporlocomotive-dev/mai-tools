@@ -7,7 +7,7 @@ import {fetchSongGenre, getSongIdx} from './song-name-helper';
 import {BasicSongProps} from './song-props';
 
 export const ALLOWED_ORIGINS = [
-  'https://hvboq.github.io',
+  'https://vaporlocomotive-dev.github.io',
 ];
 
 declare const process: {env: {NODE_ENV?: string}};
