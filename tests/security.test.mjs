@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {execFileSync} from 'node:child_process';
+import {execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import os from 'node:os';
@@ -579,6 +579,329 @@ describe('Static source and bundle security invariants', () => {
     assert.equal(bundle.includes('https://hvboq.github.io/mai-tools'), true);
     for (const forbidden of ['cdpn.io', 'localhost:8080', 'myjian.github.io/mai-tools', 'https://myjian.github.io']) {
       assert.equal(bundle.includes(forbidden), false, `Bundle still contains forbidden string: ${forbidden}`);
+    }
+  });
+});
+
+function crc32(buf) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) {
+    crc ^= buf[i];
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function buildTestZip(entries) {
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const nameBuf = Buffer.from(entry.name, 'utf8');
+    const dataBuf = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data, 'utf8');
+    const crc = crc32(dataBuf);
+    const versionMadeBy = entry.versionMadeBy ?? 0x031e;
+    const externalAttributes = entry.externalAttributes ?? ((0o100644 << 16) >>> 0);
+
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(0, 8);
+    local.writeUInt16LE(0, 10);
+    local.writeUInt16LE(0, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(dataBuf.length, 18);
+    local.writeUInt32LE(dataBuf.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28);
+    localParts.push(local, nameBuf, dataBuf);
+
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(versionMadeBy, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0, 8);
+    central.writeUInt16LE(0, 10);
+    central.writeUInt16LE(0, 12);
+    central.writeUInt16LE(0, 14);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(dataBuf.length, 20);
+    central.writeUInt32LE(dataBuf.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28);
+    central.writeUInt16LE(0, 30);
+    central.writeUInt16LE(0, 32);
+    central.writeUInt16LE(0, 34);
+    central.writeUInt16LE(0, 36);
+    central.writeUInt32LE(externalAttributes, 38);
+    central.writeUInt32LE(offset, 42);
+    centralParts.push(central, nameBuf);
+
+    offset += local.length + nameBuf.length + dataBuf.length;
+  }
+
+  const centralDirSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
+  eocd.writeUInt32LE(centralDirSize, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+
+  return Buffer.concat([...localParts, ...centralParts, eocd]);
+}
+
+function createFixtureDist(baseDir, {
+  bundleText = 'const BASE = "https://hvboq.github.io/mai-tools";\n',
+  metaText = '// ==UserScript==\n// @version 0.26.1.1\n// ==/UserScript==\n',
+  userText = '// ==UserScript==\n// @version 0.26.1.1\n// ==/UserScript==\nconst u = "https://hvboq.github.io/mai-tools/scripts/all-in-one.js";\n',
+  extraZipEntries = [],
+} = {}) {
+  const targets = [
+    {name: 'chrome', extraFiles: {}},
+    {name: 'firefox', extraFiles: {}},
+    {name: 'samsung-internet', extraFiles: {'README.md': '# Samsung Internet\n'}},
+  ];
+  for (const target of targets) {
+    const dir = path.join(baseDir, 'extensions', target.name);
+    fs.mkdirSync(dir, {recursive: true});
+    const manifest = JSON.stringify({manifest_version: 3, name: 'mai-tools', version: '0.26.1.1'});
+    const contentScript = `const url = chrome.runtime.getURL("all-in-one.js");\n`;
+    const files = {
+      'all-in-one.js': bundleText,
+      'content-script.js': contentScript,
+      'manifest.json': manifest,
+      ...target.extraFiles,
+    };
+    const zipEntries = [];
+    for (const [name, content] of Object.entries(files)) {
+      fs.writeFileSync(path.join(dir, name), content);
+      zipEntries.push({name, data: content});
+    }
+    if (target.name === 'chrome' && extraZipEntries.length > 0) {
+      zipEntries.push(...extraZipEntries);
+    }
+    fs.writeFileSync(path.join(baseDir, `mai-tools-${target.name}-extension.zip`), buildTestZip(zipEntries));
+  }
+  fs.writeFileSync(path.join(baseDir, 'install-mai-tools.meta.js'), metaText);
+  fs.writeFileSync(path.join(baseDir, 'install-mai-tools.user.js'), userText);
+}
+
+function runValidateDist(distDir) {
+  return spawnSync(process.execPath, [path.join(repoRoot, 'scripts', 'validate-distribution.mjs')], {
+    cwd: repoRoot,
+    env: {
+      ...process.env,
+      MAI_TOOLS_ROOT_DIR: distDir,
+      MAI_TOOLS_BUILD_DIR: '',
+      MAI_TOOLS_BUNDLE_FILE: '',
+      MAI_TOOLS_HOSTED_BASE_URL: 'https://hvboq.github.io/mai-tools',
+      MAI_TOOLS_FORBIDDEN_BASE_URLS: '',
+    },
+    encoding: 'utf8',
+  });
+}
+
+describe('Distribution workflow and script supply-chain hardening', () => {
+  it('update-distribution.yml eliminates upstream sync, separates privileges, and pins all actions to SHAs', () => {
+    const workflow = fs.readFileSync(
+      path.join(repoRoot, '.github', 'workflows', 'update-distribution.yml'),
+      'utf8',
+    );
+    assert.equal(/\bschedule\s*:/.test(workflow), false, 'schedule trigger must be removed');
+    assert.equal(/\bcron\s*:/.test(workflow), false, 'cron trigger must be removed');
+    assert.equal(workflow.includes('myjian/mai-tools'), false, 'must not reference upstream myjian/mai-tools');
+    assert.equal(workflow.includes('upstream-source'), false, 'must not check out upstream-source');
+    assert.equal(workflow.includes('prepare-upstream-source'), false, 'must not call prepare-upstream-source.mjs');
+    assert.match(workflow, /^permissions:\s*\{\}/m);
+    assert.match(workflow, /MAI_TOOLS_ALLOWED_ORIGIN:\s*https:\/\/hvboq\.github\.io/);
+    assert.match(workflow, /MAI_TOOLS_HOSTED_BASE_URL:\s*https:\/\/hvboq\.github\.io\/mai-tools/);
+
+    const usesMatches = [...workflow.matchAll(/^\s*uses:\s*(\S+)/gm)].map((m) => m[1]);
+    assert.equal(usesMatches.length >= 5, true, 'expected checkout, setup-node, upload-artifact, checkout, download-artifact');
+    for (const ref of usesMatches) {
+      assert.match(ref, /^[^@]+@[0-9a-f]{40}$/, `Action ref must be pinned to 40-char SHA: ${ref}`);
+    }
+
+    const checkoutBlocks = workflow.split(/uses:\s*actions\/checkout@/).slice(1);
+    assert.equal(checkoutBlocks.length, 2, 'expected two checkout steps (build and commit)');
+    for (const block of checkoutBlocks) {
+      const stepSection = block.split(/^\s*-\s+name:/m)[0];
+      assert.match(stepSection, /persist-credentials:\s*false/);
+    }
+
+    const runLines = workflow.split(/\r?\n/);
+    let inRun = false;
+    let runIndent = 0;
+    for (const line of runLines) {
+      const runMatch = line.match(/^(\s*)run:\s*(.*)$/);
+      if (runMatch) {
+        assert.equal(runMatch[2].includes('${{'), false, `Direct interpolation in run: ${line}`);
+        if (runMatch[2].startsWith('|') || runMatch[2].startsWith('>')) {
+          inRun = true;
+          runIndent = runMatch[1].length;
+        } else {
+          inRun = false;
+        }
+        continue;
+      }
+      if (inRun) {
+        if (line.trim() === '') {
+          continue;
+        }
+        const indent = line.match(/^(\s*)/)[1].length;
+        if (indent <= runIndent) {
+          inRun = false;
+        } else {
+          assert.equal(line.includes('${{'), false, `Direct interpolation in run block: ${line}`);
+        }
+      }
+    }
+
+    const commitIdx = workflow.indexOf('\n  commit:');
+    assert.equal(commitIdx > 0, true, 'commit job must exist');
+    const buildJob = workflow.slice(0, commitIdx);
+    const commitJob = workflow.slice(commitIdx);
+    assert.match(buildJob, /contents:\s*read/);
+    assert.equal(/contents:\s*write/.test(buildJob), false, 'build job must not hold contents: write');
+    assert.match(commitJob, /needs:\s*build/);
+    assert.match(commitJob, /if:\s*github\.ref\s*==\s*'refs\/heads\/gh-pages'/);
+    assert.match(commitJob, /contents:\s*write/);
+    assert.equal(/\bnpm\s+/.test(commitJob), false, 'commit job must not run npm');
+    assert.equal(commitJob.includes('generate-distribution.sh'), false, 'commit job must not run build scripts');
+    assert.match(commitJob, /find\s+"\$STAGE_DIR"\s+-type\s+l/);
+    assert.match(commitJob, /GIT_CONFIG_KEY_0="http\.https:\/\/github\.com\/\.extraheader"/);
+  });
+
+  it('generate-distribution.sh rejects globbing in version validation, uses cd || exit 1, and checks symlinks', () => {
+    const script = fs.readFileSync(
+      path.join(repoRoot, 'scripts', 'generate-distribution.sh'),
+      'utf8',
+    );
+    assert.match(script, /set -f/);
+    assert.match(script, /cd -- "\$stage_dir" \|\| exit 1/);
+    assert.match(script, /trap cleanup EXIT/);
+    assert.match(script, /mktemp -d/);
+    assert.match(script, /ensure_not_symlink/);
+  });
+
+  it('validate-distribution.mjs accepts clean fixtures and rejects forbidden origins, bad userscript URLs, and unsafe zips', (t) => {
+    const cleanDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-clean-'));
+    try {
+      createFixtureDist(cleanDir);
+      const okRes = runValidateDist(cleanDir);
+      assert.equal(okRes.status, 0, okRes.stderr || okRes.stdout);
+    } finally {
+      fs.rmSync(cleanDir, {recursive: true, force: true});
+    }
+
+    for (const forbidden of ['cdpn.io', 'myjian.github.io', 'http://localhost:8080']) {
+      const bundleDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-bundle-'));
+      try {
+        createFixtureDist(bundleDir, {
+          bundleText: `const BASE = "https://hvboq.github.io/mai-tools"; const BAD = "${forbidden}";\n`,
+        });
+        const res = runValidateDist(bundleDir);
+        assert.notEqual(res.status, 0, `Expected failure for bundle containing ${forbidden}`);
+        assert.match(res.stderr, new RegExp(forbidden.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      } finally {
+        fs.rmSync(bundleDir, {recursive: true, force: true});
+      }
+
+      const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-user-'));
+      try {
+        createFixtureDist(userDir, {
+          userText: `// ==UserScript==\n// @version 0.26.1.1\n// @namespace ${forbidden}\n// ==/UserScript==\nconst u = "https://hvboq.github.io/mai-tools/scripts/all-in-one.js";\n`,
+        });
+        const res = runValidateDist(userDir);
+        assert.notEqual(res.status, 0, `Expected failure for userscript containing ${forbidden}`);
+      } finally {
+        fs.rmSync(userDir, {recursive: true, force: true});
+      }
+
+      const metaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-meta-'));
+      try {
+        createFixtureDist(metaDir, {
+          metaText: `// ==UserScript==\n// @version 0.26.1.1\n// @namespace ${forbidden}\n// ==/UserScript==\n`,
+        });
+        const res = runValidateDist(metaDir);
+        assert.notEqual(res.status, 0, `Expected failure for meta userscript containing ${forbidden}`);
+      } finally {
+        fs.rmSync(metaDir, {recursive: true, force: true});
+      }
+    }
+
+    const badUserUrlDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-userurl-'));
+    try {
+      createFixtureDist(badUserUrlDir, {
+        userText: '// ==UserScript==\n// @version 0.26.1.1\n// ==/UserScript==\nconst u = "https://evil.example/all-in-one.js";\n',
+      });
+      const res = runValidateDist(badUserUrlDir);
+      assert.notEqual(res.status, 0);
+      assert.match(res.stderr, /install-mai-tools\.user\.js does not reference/);
+    } finally {
+      fs.rmSync(badUserUrlDir, {recursive: true, force: true});
+    }
+
+    const traversalZipDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-zip-'));
+    try {
+      createFixtureDist(traversalZipDir, {
+        extraZipEntries: [{name: '../evil.js', data: 'alert(1)'}],
+      });
+      const res = runValidateDist(traversalZipDir);
+      assert.notEqual(res.status, 0);
+      assert.match(res.stderr, /unsafe zip entry path/);
+    } finally {
+      fs.rmSync(traversalZipDir, {recursive: true, force: true});
+    }
+
+    const symlinkZipDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-zipsym-'));
+    try {
+      createFixtureDist(symlinkZipDir, {
+        extraZipEntries: [{
+          name: 'evil-link.js',
+          data: '/etc/passwd',
+          versionMadeBy: 0x031e,
+          externalAttributes: (0o120777 << 16) >>> 0,
+        }],
+      });
+      const res = runValidateDist(symlinkZipDir);
+      assert.notEqual(res.status, 0);
+      assert.match(res.stderr, /forbidden symlink entry/);
+    } finally {
+      fs.rmSync(symlinkZipDir, {recursive: true, force: true});
+    }
+
+    const symlinkFileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-sym-'));
+    try {
+      createFixtureDist(symlinkFileDir);
+      const targetMeta = path.join(symlinkFileDir, 'real-meta.js');
+      const metaPath = path.join(symlinkFileDir, 'install-mai-tools.meta.js');
+      fs.renameSync(metaPath, targetMeta);
+      let symlinkCreated = false;
+      try {
+        fs.symlinkSync(targetMeta, metaPath);
+        symlinkCreated = true;
+      } catch (err) {
+        if (err && (err.code === 'EPERM' || err.code === 'EACCES')) {
+          t.diagnostic(`Skipping filesystem symlink test on this platform: ${err.code}`);
+        } else {
+          throw err;
+        }
+      }
+      if (symlinkCreated) {
+        const res = runValidateDist(symlinkFileDir);
+        assert.notEqual(res.status, 0);
+        assert.match(res.stderr, /must not be a symlink/);
+      }
+    } finally {
+      fs.rmSync(symlinkFileDir, {recursive: true, force: true});
     }
   });
 });

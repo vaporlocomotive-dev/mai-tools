@@ -2,15 +2,12 @@ name: Update Distribution Assets
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 20 * * *'
   push:
     branches:
       - gh-pages
     paths:
       - '.github/workflows/update-distribution.yml'
       - 'scripts/generate-distribution.sh'
-      - 'scripts/prepare-upstream-source.mjs'
       - 'scripts/validate-distribution.mjs'
       - 'webpack.config.js'
       - 'package.json'
@@ -18,80 +15,260 @@ on:
       - 'tsconfig.json'
       - 'src/**'
       - 'public/**'
+      - 'extensions/samsung-internet/README.md'
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: update-distribution-assets
   cancel-in-progress: false
 
 env:
-  UPSTREAM_REPOSITORY: myjian/mai-tools
-  UPSTREAM_REF: gh-pages
   MAI_TOOLS_ALLOWED_ORIGIN: https://hvboq.github.io
   MAI_TOOLS_HOSTED_BASE_URL: https://hvboq.github.io/mai-tools
 
 jobs:
-  build-and-commit:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
 
     steps:
-      - name: Check out distribution repository
-        uses: actions/checkout@v7
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          path: distribution
-
-      - name: Check out upstream source
-        uses: actions/checkout@v7
-        with:
-          repository: ${{ env.UPSTREAM_REPOSITORY }}
-          ref: ${{ env.UPSTREAM_REF }}
-          path: upstream-source
+          persist-credentials: false
 
       - name: Setup node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: upstream-source/package-lock.json
-
-      - name: Prepare upstream source
-        working-directory: distribution
-        run: node scripts/prepare-upstream-source.mjs "$GITHUB_WORKSPACE/upstream-source"
 
       - name: Install dependencies
-        working-directory: upstream-source
         run: npm ci
 
       - name: Audit dependencies
-        working-directory: upstream-source
         run: npm audit --audit-level=critical
 
-      - name: Build upstream bundle
-        working-directory: upstream-source
+      - name: Build bundle
         run: npm run build
 
       - name: Generate userscript and extension artifacts
-        working-directory: distribution
-        run: MAI_TOOLS_SOURCE_DIR="$GITHUB_WORKSPACE/upstream-source" MAI_TOOLS_BUILD_DIR="$GITHUB_WORKSPACE/upstream-source/build" ./scripts/generate-distribution.sh
+        env:
+          MAI_TOOLS_SOURCE_DIR: .
+          MAI_TOOLS_BUILD_DIR: build
+        run: ./scripts/generate-distribution.sh
 
       - name: Validate distribution artifacts
-        working-directory: distribution
-        run: MAI_TOOLS_BUILD_DIR="$GITHUB_WORKSPACE/upstream-source/build" node scripts/validate-distribution.mjs
+        env:
+          MAI_TOOLS_BUILD_DIR: build
+        run: node scripts/validate-distribution.mjs
 
-      - name: Commit updated artifacts
-        working-directory: distribution
+      - name: Stage allowlisted distribution artifacts
+        shell: bash
         run: |
-          if [ -z "$(git status --porcelain)" ]; then
+          set -euo pipefail
+          STAGE_DIR="dist-artifacts"
+          rm -rf -- "$STAGE_DIR"
+          ALLOWLIST=(
+            "install-mai-tools.meta.js"
+            "install-mai-tools.user.js"
+            "extensions/chrome/all-in-one.js"
+            "extensions/chrome/content-script.js"
+            "extensions/chrome/manifest.json"
+            "extensions/firefox/all-in-one.js"
+            "extensions/firefox/content-script.js"
+            "extensions/firefox/manifest.json"
+            "extensions/samsung-internet/all-in-one.js"
+            "extensions/samsung-internet/content-script.js"
+            "extensions/samsung-internet/manifest.json"
+            "extensions/samsung-internet/README.md"
+            "mai-tools-chrome-extension.zip"
+            "mai-tools-firefox-extension.zip"
+            "mai-tools-samsung-internet-extension.zip"
+          )
+
+          for file in "${ALLOWLIST[@]}"; do
+            if [ -L "$file" ] || [ ! -f "$file" ]; then
+              echo "Refusing to stage missing or non-regular file: $file" >&2
+              exit 1
+            fi
+            mkdir -p -- "$STAGE_DIR/$(dirname -- "$file")"
+            cp -- "$file" "$STAGE_DIR/$file"
+          done
+
+          if [ -n "$(find "$STAGE_DIR" -type l)" ]; then
+            echo "Symlink detected in staged artifacts." >&2
+            exit 1
+          fi
+
+      - name: Upload distribution artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distribution-artifacts
+          path: dist-artifacts
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+
+  commit:
+    needs: build
+    if: github.ref == 'refs/heads/gh-pages'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out gh-pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          persist-credentials: false
+
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distribution-artifacts
+          path: dist-artifacts
+
+      - name: Verify, copy, and commit updated artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          STAGE_DIR="dist-artifacts"
+
+          ALLOWLIST=(
+            "install-mai-tools.meta.js"
+            "install-mai-tools.user.js"
+            "extensions/chrome/all-in-one.js"
+            "extensions/chrome/content-script.js"
+            "extensions/chrome/manifest.json"
+            "extensions/firefox/all-in-one.js"
+            "extensions/firefox/content-script.js"
+            "extensions/firefox/manifest.json"
+            "extensions/samsung-internet/all-in-one.js"
+            "extensions/samsung-internet/content-script.js"
+            "extensions/samsung-internet/manifest.json"
+            "extensions/samsung-internet/README.md"
+            "mai-tools-chrome-extension.zip"
+            "mai-tools-firefox-extension.zip"
+            "mai-tools-samsung-internet-extension.zip"
+          )
+
+          GENERATED_FILES=(
+            "install-mai-tools.meta.js"
+            "install-mai-tools.user.js"
+            "extensions/chrome/all-in-one.js"
+            "extensions/chrome/content-script.js"
+            "extensions/chrome/manifest.json"
+            "extensions/firefox/all-in-one.js"
+            "extensions/firefox/content-script.js"
+            "extensions/firefox/manifest.json"
+            "extensions/samsung-internet/all-in-one.js"
+            "extensions/samsung-internet/content-script.js"
+            "extensions/samsung-internet/manifest.json"
+            "mai-tools-chrome-extension.zip"
+            "mai-tools-firefox-extension.zip"
+            "mai-tools-samsung-internet-extension.zip"
+          )
+
+          if [ ! -d "$STAGE_DIR" ] || [ -L "$STAGE_DIR" ]; then
+            echo "Artifact directory missing or is a symlink: $STAGE_DIR" >&2
+            exit 1
+          fi
+
+          if [ -n "$(find "$STAGE_DIR" -type l)" ]; then
+            echo "Rejected symlink in downloaded artifacts." >&2
+            exit 1
+          fi
+
+          if [ -n "$(find "$STAGE_DIR" -not -type d -not -type f)" ]; then
+            echo "Rejected non-regular file in downloaded artifacts." >&2
+            exit 1
+          fi
+
+          EXPECTED_LIST="$(printf '%s\n' "${ALLOWLIST[@]}" | LC_ALL=C sort)"
+          ACTUAL_LIST="$(cd "$STAGE_DIR" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)"
+          if [ "$ACTUAL_LIST" != "$EXPECTED_LIST" ]; then
+            echo "Downloaded artifact file list does not match allowlist." >&2
+            diff -u <(printf '%s\n' "$EXPECTED_LIST") <(printf '%s\n' "$ACTUAL_LIST") >&2 || true
+            exit 1
+          fi
+
+          if ! grep -Fq "$MAI_TOOLS_HOSTED_BASE_URL/scripts/all-in-one.js" "$STAGE_DIR/install-mai-tools.user.js"; then
+            echo "Userscript does not reference expected hosted bundle URL." >&2
+            exit 1
+          fi
+
+          ORIGIN_CHECK_FILES=(
+            "install-mai-tools.meta.js"
+            "install-mai-tools.user.js"
+            "extensions/chrome/all-in-one.js"
+            "extensions/firefox/all-in-one.js"
+            "extensions/samsung-internet/all-in-one.js"
+          )
+
+          for file in "${ORIGIN_CHECK_FILES[@]}"; do
+            for forbidden in "cdpn.io" "myjian.github.io" "http://localhost:8080"; do
+              if grep -Fq "$forbidden" "$STAGE_DIR/$file"; then
+                echo "Forbidden origin '$forbidden' found in $file" >&2
+                exit 1
+              fi
+            done
+          done
+
+          for target in chrome firefox samsung-internet; do
+            if ! grep -Fq "$MAI_TOOLS_HOSTED_BASE_URL" "$STAGE_DIR/extensions/$target/all-in-one.js"; then
+              echo "Missing expected hosted base URL in extensions/$target/all-in-one.js" >&2
+              exit 1
+            fi
+            if grep -Eq 'https?://' "$STAGE_DIR/extensions/$target/content-script.js"; then
+              echo "Remote URL found in extensions/$target/content-script.js" >&2
+              exit 1
+            fi
+          done
+
+          for file in "${GENERATED_FILES[@]}"; do
+            if [ -L "$file" ]; then
+              echo "Refusing to overwrite symlink in repository: $file" >&2
+              exit 1
+            fi
+            parent_dir="$(dirname -- "$file")"
+            if [ -L "$parent_dir" ] || [ ! -d "$parent_dir" ]; then
+              echo "Destination parent directory missing or symlink: $parent_dir" >&2
+              exit 1
+            fi
+            cp -- "$STAGE_DIR/$file" "$file"
+          done
+
+          rm -rf -- "$STAGE_DIR"
+
+          if git diff --quiet -- "${GENERATED_FILES[@]}"; then
             echo "No distribution changes detected."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add install-mai-tools.meta.js install-mai-tools.user.js scripts/prepare-upstream-source.mjs extensions/chrome extensions/firefox extensions/samsung-internet mai-tools-chrome-extension.zip mai-tools-firefox-extension.zip mai-tools-samsung-internet-extension.zip
-          UPSTREAM_SHA=$(git -C "$GITHUB_WORKSPACE/upstream-source" rev-parse --short HEAD)
-          git commit -m "chore: update distribution assets from upstream $UPSTREAM_SHA"
-          git push
+          git add -- "${GENERATED_FILES[@]}"
+
+          if git diff --cached --quiet; then
+            echo "No staged distribution changes detected."
+            exit 0
+          fi
+
+          SHORT_SHA="${SOURCE_SHA:0:7}"
+          git commit -m "chore: update distribution assets for $SHORT_SHA"
+
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          GIT_CONFIG_COUNT=1 \
+          GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
+          GIT_CONFIG_VALUE_0="$AUTH_HEADER" \
+            git push origin HEAD:refs/heads/gh-pages
