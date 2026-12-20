@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import {after, before, describe, it} from 'node:test';
 import {fileURLToPath} from 'node:url';
-import ts from 'typescript';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '..');
+const tscJsPath = path.resolve(repoRoot, 'node_modules', 'typescript', 'lib', 'tsc.js');
 
 let tmpOutDir;
 let utilMod;
@@ -40,28 +41,8 @@ function createMockStorage() {
 }
 
 function compileCommonModules(outDir) {
-  const tsconfigPath = path.join(repoRoot, 'tsconfig.json');
-  const configFile = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
-  if (configFile.error) {
-    throw new Error(ts.formatDiagnosticsWithColorAndContext([configFile.error], ts.createCompilerHost({})));
-  }
-
-  const parsedConfig = ts.parseJsonConfigFileContent(
-    configFile.config,
-    ts.sys,
-    repoRoot,
-    {
-      outDir,
-      rootDir: path.join(repoRoot, 'src'),
-      incremental: false,
-      noEmit: false,
-      sourceMap: false,
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2016,
-    },
-  );
-
-  const rootNames = [
+  const tmpConfig = path.join(outDir, 'tsconfig.tmp.json');
+  const files = [
     'src/common/util.ts',
     'src/common/lang.ts',
     'src/common/script-host.ts',
@@ -70,15 +51,24 @@ function compileCommonModules(outDir) {
     'src/common/fetch-friend-score.ts',
     'src/common/cache.ts',
     'src/common/song-name-helper.ts',
-  ].map((relPath) => path.join(repoRoot, relPath));
-
-  const program = ts.createProgram(rootNames, parsedConfig.options);
-  const emitResult = program.emit();
-  const diagnostics = ts.getPreEmitDiagnostics(program).concat(emitResult.diagnostics);
-  if (diagnostics.length > 0) {
-    const host = ts.createCompilerHost(parsedConfig.options);
-    throw new Error(ts.formatDiagnosticsWithColorAndContext(diagnostics, host));
-  }
+  ].map((f) => path.join(repoRoot, f));
+  fs.writeFileSync(tmpConfig, JSON.stringify({
+    extends: path.join(repoRoot, 'tsconfig.json'),
+    compilerOptions: {
+      outDir,
+      rootDir: path.join(repoRoot, 'src'),
+      incremental: false,
+      noEmit: false,
+      sourceMap: false,
+      module: 'commonjs',
+      target: 'es2016',
+    },
+    files,
+  }));
+  execFileSync(process.execPath, [
+    tscJsPath,
+    '-p', tmpConfig,
+  ], { encoding: 'utf8' });
 }
 
 before(() => {

@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import Module, {createRequire} from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import ts from 'typescript';
+import {execFileSync} from 'node:child_process';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
 const repoNodeModules = path.join(repoRoot, 'node_modules');
+const tscJsPath = path.resolve(repoRoot, 'node_modules', 'typescript', 'lib', 'tsc.js');
 
 // Allow compiled modules in os.tmpdir() to resolve project dependencies (e.g. react/jsx-runtime)
 // and stub out .css imports which tsc does not copy to tmpDir.
@@ -36,37 +37,16 @@ export function getCompiledDir() {
   }
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-test-'));
   const configPath = path.join(repoRoot, 'tsconfig.json');
-  const configFile = ts.readConfigFile(configPath, ts.sys.readFile);
-  if (configFile.error) {
-    throw new Error(ts.formatDiagnostic(configFile.error, {
-      getCanonicalFileName: (f) => f,
-      getCurrentDirectory: () => repoRoot,
-      getNewLine: () => '\n',
-    }));
-  }
-  const parsed = ts.parseJsonConfigFileContent(
-    configFile.config,
-    ts.sys,
-    repoRoot,
-    {
-      outDir: tmpDir,
-      rootDir: path.join(repoRoot, 'src'),
-      incremental: false,
-      noEmit: false,
-    },
-    configPath,
-  );
-  const program = ts.createProgram(parsed.fileNames, parsed.options);
-  const emitResult = program.emit();
-  const diagnostics = ts.getPreEmitDiagnostics(program).concat(emitResult.diagnostics);
-  if (diagnostics.length > 0) {
-    const formatted = ts.formatDiagnostics(diagnostics, {
-      getCanonicalFileName: (f) => f,
-      getCurrentDirectory: () => repoRoot,
-      getNewLine: () => '\n',
-    });
-    throw new Error(`TypeScript compilation failed:\n${formatted}`);
-  }
+  execFileSync(process.execPath, [
+    tscJsPath,
+    '--outDir', tmpDir,
+    '--rootDir', path.join(repoRoot, 'src'),
+    '--incremental', 'false',
+    '--noEmit', 'false',
+    '--module', 'commonjs',
+    '--target', 'es2016',
+    '-p', configPath,
+  ], { encoding: 'utf8' });
   compiledDir = tmpDir;
   process.on('exit', () => {
     try {
