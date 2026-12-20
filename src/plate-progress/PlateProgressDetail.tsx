@@ -3,11 +3,25 @@ import {useCallback, useMemo, useState} from 'react';
 import {FullChartRecord} from '../common/chart-record';
 import {ChartType} from '../common/chart-type';
 import {DIFFICULTIES, Difficulty} from '../common/difficulties';
+import {Language} from '../common/lang';
+import {useLanguage} from '../common/lang-react';
 import {getSongNickname} from '../common/song-name-helper';
 import {ChartRecordTable} from './ChartRecordTable';
 import {PlateType, ProgressByDifficulty, VersionInfo} from './plate_info';
 import {isRecordMatchPlateCriteria} from './plate_predicates';
 import {PlateProgressTable} from './PlateProgressTable';
+
+const MessagesByLang = {
+  [Language.en_US]: {
+    heading: (versionName: string) => `Completion status of ${versionName}`,
+  },
+  [Language.zh_TW]: {
+    heading: (versionName: string) => `${versionName} 完成進度`,
+  },
+  [Language.ko_KR]: {
+    heading: (versionName: string) => `${versionName} 달성 현황`,
+  },
+};
 
 interface Props {
   versionInfo: VersionInfo;
@@ -15,6 +29,7 @@ interface Props {
 }
 
 export function PlateProgressDetail(props: Props) {
+  const lang = useLanguage();
   const {versionInfo, playerScores} = props;
   const [plateType, setPlateType] = useState<PlateType | null>(null);
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty | null>(null);
@@ -85,9 +100,11 @@ export function PlateProgressDetail(props: Props) {
       : null;
   const effectivePlateType = plateType && plateType in versionInfo.plate_name ? plateType : null;
 
+  const messages = MessagesByLang[lang] ?? MessagesByLang[Language.en_US];
+
   return (
     <>
-      <h3>Completion status of {versionInfo.version_name}</h3>
+      <h3>{messages.heading(versionInfo.version_name)}</h3>
       <PlateProgressTable
         activeDifficulties={activeDifficulties}
         songCount={songCount}
@@ -96,12 +113,14 @@ export function PlateProgressDetail(props: Props) {
         selectedPlateType={effectivePlateType}
         plateNames={versionInfo.plate_name}
         selectPlateAndDifficulty={handleSelectPlateAndDifficulty}
+        lang={lang}
       />
       <ChartRecordTable
         d={effectiveDifficulty}
         versionInfo={versionInfo}
         plateType={effectivePlateType}
         progressByPlate={progressByPlate}
+        lang={lang}
       />
     </>
   );

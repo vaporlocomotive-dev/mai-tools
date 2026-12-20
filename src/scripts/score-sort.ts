@@ -1,5 +1,6 @@
 import {ChartType, getChartType} from '../common/chart-type';
 import {DIFFICULTIES, Difficulty} from '../common/difficulties';
+import {getDxStarText} from '../common/dx-star';
 import {
   getAchievement,
   getApFcStatus,
@@ -682,6 +683,32 @@ type Cache = {
     });
   }
 
+  function addDxScoreDetails() {
+    getScoreRows().forEach((row) => {
+      const scoreBlocks = row.querySelectorAll('.music_score_block');
+      if (scoreBlocks.length !== 2) {
+        return;
+      }
+      const dxScoreBlock = scoreBlocks[1] as HTMLElement;
+      const label = dxScoreBlock.querySelector('img');
+      if (!label) {
+        return;
+      }
+      const dxScoreInfo = getMyDxScoreInfo(row);
+      if (!dxScoreInfo || dxScoreInfo.max <= 0) {
+        return;
+      }
+      label.remove();
+      const dxPct = (Math.floor((dxScoreInfo.player * 1000) / dxScoreInfo.max) / 10).toFixed(1);
+      const dxStarText = getDxStarText(dxScoreInfo.star, true) + ` (${dxPct}%)`;
+      const dxStarBlock = d.createElement('div');
+      dxStarBlock.className = 'f_l';
+      dxStarBlock.append(dxStarText);
+      dxScoreBlock.prepend(dxStarBlock);
+      row.dataset.dxStar = DX_STARS[dxScoreInfo.star];
+    });
+  }
+
   function createOption(sortBy: SortBy, hidden?: boolean) {
     const label = SortLabels[sortBy];
     let option = d.getElementsByClassName('option_' + sortBy)[0] as HTMLOptionElement;
@@ -777,6 +804,7 @@ type Cache = {
     addSummaryBlock();
   } else {
     expandDualChartRows();
+    addDxScoreDetails();
   }
   addOfficialLvDataset();
   const firstScrewBlock = d.body.querySelector('.main_wrapper.t_c .screw_block');

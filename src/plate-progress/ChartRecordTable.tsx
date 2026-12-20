@@ -1,18 +1,38 @@
 import {ChartType} from '../common/chart-type';
 import {Difficulty, getDifficultyClassName, getDifficultyName} from '../common/difficulties';
+import {Language} from '../common/lang';
 import {getSongNickname} from '../common/song-name-helper';
 import {ChartRecordTableRow} from './ChartRecordTableRow';
 import {PlateType, ProgressByDifficulty, VersionInfo} from './plate_info';
+
+const MessagesByLang = {
+  [Language.en_US]: {
+    song: 'Song',
+    chart: 'Chart',
+    achv: 'Achv',
+  },
+  [Language.zh_TW]: {
+    song: '樂曲',
+    chart: '譜面',
+    achv: '達成率',
+  },
+  [Language.ko_KR]: {
+    song: '곡명',
+    chart: '유형',
+    achv: '정확도',
+  },
+};
 
 interface Props {
   d: Difficulty | null;
   versionInfo: VersionInfo;
   plateType: PlateType;
   progressByPlate: Record<PlateType, ProgressByDifficulty>;
+  lang?: Language;
 }
 
 export function ChartRecordTable(props: Props) {
-  const {d, versionInfo, plateType} = props;
+  const {d, versionInfo, plateType, lang = Language.en_US} = props;
   if (typeof d !== 'number') {
     return null;
   }
@@ -51,19 +71,35 @@ export function ChartRecordTable(props: Props) {
       : props.versionInfo.std_songs
   ).filter((s) => !playedStdSongs.has(s));
 
+  const diffClass = getDifficultyClassName(d);
+  const diffName = getDifficultyName(d);
+  const plateName = versionInfo.plate_name[plateType];
+  const messages = MessagesByLang[lang] ?? MessagesByLang[Language.en_US];
+
   // Highlight sort column based on plateType
   return (
     <>
       <h3>
-        <span className={getDifficultyClassName(d)}>{getDifficultyName(d)}</span> scores for{' '}
-        {versionInfo.plate_name[plateType]}
+        {lang === Language.zh_TW ? (
+          <>
+            {plateName} 的 <span className={diffClass}>{diffName}</span> 成績
+          </>
+        ) : lang === Language.ko_KR ? (
+          <>
+            {plateName} <span className={diffClass}>{diffName}</span> 기록
+          </>
+        ) : (
+          <>
+            <span className={diffClass}>{diffName}</span> scores for {plateName}
+          </>
+        )}
       </h3>
       <table>
         <thead>
           <tr>
-            <th>Song</th>
-            <th>Chart</th>
-            <th>{plateType === 'CLEAR' || plateType === 'SSS' ? '▸ ' : ''}Achv</th>
+            <th>{messages.song}</th>
+            <th>{messages.chart}</th>
+            <th>{(plateType === 'CLEAR' || plateType === 'SSS' ? '▸ ' : '') + messages.achv}</th>
             <th>{plateType === 'FC' ? '▸ ' : ''}FC</th>
             <th>{plateType === 'AP' ? '▸ ' : ''}AP</th>
             <th>{plateType === 'FSD' ? '▸ ' : ''}Sync</th>
