@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "mai-tools",
-  "version": "0.26.354.639",
+  "version": "0.26.354.641",
   "description": "Run mai-tools on all maimaidx-net pages.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "mai-tools@hvboq.github.io"
+      "id": "mai-tools@vaporlocomotive-dev.github.io"
     }
   },
   "content_scripts": [
