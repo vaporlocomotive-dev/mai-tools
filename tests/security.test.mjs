@@ -789,6 +789,11 @@ describe('Distribution workflow and script supply-chain hardening', () => {
     assert.match(script, /trap cleanup EXIT/);
     assert.match(script, /mktemp -d/);
     assert.match(script, /ensure_not_symlink/);
+    assert.doesNotMatch(
+      script,
+      /\bzip\b[^\n]*\s--\s/,
+      'Info-ZIP rejects -- before the archive name',
+    );
   });
 
   it('validate-distribution.mjs accepts clean fixtures and rejects forbidden origins, bad userscript URLs, and unsafe zips', (t) => {

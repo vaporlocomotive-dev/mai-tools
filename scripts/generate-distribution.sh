@@ -122,6 +122,7 @@ fi
 printf 'Packaging mai-tools distribution version %s\n' "$VERSION"
 
 TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/mai-tools-dist.XXXXXX") || exit 1
+TMP_DIR=$(CDPATH= cd -- "$TMP_DIR" && pwd) || exit 1
 
 for ext in chrome firefox samsung-internet; do
   ext_dir="$ROOT_DIR/extensions/$ext"
@@ -366,6 +367,12 @@ pack_extension() {
   list_file="$TMP_DIR/$ext-files.txt"
 
   ensure_not_symlink "$dest_zip"
+  case "$tmp_zip" in
+    -*)
+      printf 'Refusing unsafe zip archive path: %s\n' "$tmp_zip" >&2
+      exit 1
+      ;;
+  esac
   if [ -n "$(find "$src_dir" -type l)" ]; then
     printf 'Refusing to pack symlink inside %s\n' "$src_dir" >&2
     exit 1
@@ -378,7 +385,7 @@ pack_extension() {
     find . -exec touch -t 200001010000 {} +
     find . -type f > "$list_file.raw"
     LC_ALL=C sort -- "$list_file.raw" > "$list_file"
-    zip -X -q -- "$tmp_zip" -@ < "$list_file"
+    zip -X -q "$tmp_zip" -@ < "$list_file"
   )
   mv -f -- "$tmp_zip" "$dest_zip"
 }
