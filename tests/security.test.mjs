@@ -791,6 +791,89 @@ describe('Distribution workflow and script supply-chain hardening', () => {
     assert.match(script, /ensure_not_symlink/);
   });
 
+  it('generate-distribution.sh avoids Info-ZIP -- before archive name and packages valid zips end-to-end', (t) => {
+    const scriptPath = path.join(repoRoot, 'scripts', 'generate-distribution.sh');
+    const script = fs.readFileSync(scriptPath, 'utf8');
+
+    assert.equal(
+      /^\s*zip\b[^\n]*\s--\s/m.test(script),
+      false,
+      'Info-ZIP rejects -- before the archive filename',
+    );
+    assert.match(script, /zip -X -q -@ "\$tmp_zip" < "\$list_file"/);
+    assert.match(script, /TMP_DIR=\$\(CDPATH= cd -- "\$TMP_DIR" && pwd\) \|\| exit 1/);
+    assert.match(script, /case "\$tmp_zip" in\r?\n\s*\/\*\) ;;/);
+    assert.match(script, /\[ ! -s "\$list_file" \]/);
+
+    if (process.platform === 'win32') {
+      t.diagnostic('Skipping live sh/zip packaging test on win32');
+      return;
+    }
+    const zipCheck = spawnSync('sh', ['-c', 'command -v zip'], {encoding: 'utf8'});
+    if (zipCheck.status !== 0) {
+      t.diagnostic('Skipping live sh/zip packaging test: zip binary not found');
+      return;
+    }
+
+    const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-gen-dist-'));
+    try {
+      const scriptsDir = path.join(workDir, 'scripts');
+      const buildScriptsDir = path.join(workDir, 'build', 'scripts');
+      const samsungDir = path.join(workDir, 'extensions', 'samsung-internet');
+      const dashTmpDir = path.join(workDir, '-tmp-dash');
+      fs.mkdirSync(scriptsDir, {recursive: true});
+      fs.mkdirSync(buildScriptsDir, {recursive: true});
+      fs.mkdirSync(samsungDir, {recursive: true});
+      fs.mkdirSync(dashTmpDir, {recursive: true});
+
+      const copiedScript = path.join(scriptsDir, 'generate-distribution.sh');
+      fs.writeFileSync(copiedScript, script.replace(/\r\n/g, '\n'), {mode: 0o755});
+      fs.copyFileSync(
+        path.join(repoRoot, 'extensions', 'samsung-internet', 'README.md'),
+        path.join(samsungDir, 'README.md'),
+      );
+      fs.writeFileSync(
+        path.join(buildScriptsDir, 'all-in-one.js'),
+        'console.log("https://hvboq.github.io/mai-tools");\n',
+      );
+
+      const genRes = spawnSync('sh', [copiedScript], {
+        cwd: workDir,
+        env: {
+          ...process.env,
+          TMPDIR: '-tmp-dash',
+          MAI_TOOLS_VERSION: '0.26.354.636',
+          MAI_TOOLS_SOURCE_DIR: workDir,
+          MAI_TOOLS_BUILD_DIR: path.join(workDir, 'build'),
+          MAI_TOOLS_HOSTED_BASE_URL: 'https://hvboq.github.io/mai-tools',
+        },
+        encoding: 'utf8',
+      });
+      assert.equal(genRes.status, 0, genRes.stderr || genRes.stdout);
+
+      const valRes = spawnSync(
+        process.execPath,
+        [path.join(repoRoot, 'scripts', 'validate-distribution.mjs')],
+        {
+          cwd: workDir,
+          env: {
+            ...process.env,
+            MAI_TOOLS_ROOT_DIR: workDir,
+            MAI_TOOLS_BUILD_DIR: path.join(workDir, 'build'),
+            MAI_TOOLS_BUNDLE_FILE: '',
+            MAI_TOOLS_HOSTED_BASE_URL: 'https://hvboq.github.io/mai-tools',
+            MAI_TOOLS_FORBIDDEN_BASE_URLS: '',
+          },
+          encoding: 'utf8',
+        },
+      );
+      assert.equal(valRes.status, 0, valRes.stderr || valRes.stdout);
+      assert.deepEqual(fs.readdirSync(dashTmpDir), [], 'Expected temp packaging directory to be cleaned up');
+    } finally {
+      fs.rmSync(workDir, {recursive: true, force: true});
+    }
+  });
+
   it('validate-distribution.mjs accepts clean fixtures and rejects forbidden origins, bad userscript URLs, and unsafe zips', (t) => {
     const cleanDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-clean-'));
     try {

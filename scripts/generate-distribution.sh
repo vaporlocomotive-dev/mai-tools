@@ -121,7 +121,16 @@ fi
 
 printf 'Packaging mai-tools distribution version %s\n' "$VERSION"
 
-TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/mai-tools-dist.XXXXXX") || exit 1
+TMP_BASE="${TMPDIR:-/tmp}"
+case "$TMP_BASE" in
+  /) ;;
+  *) TMP_BASE="${TMP_BASE%/}" ;;
+esac
+case "$TMP_BASE" in
+  -*) TMP_BASE="./$TMP_BASE" ;;
+esac
+TMP_DIR=$(mktemp -d "$TMP_BASE/mai-tools-dist.XXXXXX") || exit 1
+TMP_DIR=$(CDPATH= cd -- "$TMP_DIR" && pwd) || exit 1
 
 for ext in chrome firefox samsung-internet; do
   ext_dir="$ROOT_DIR/extensions/$ext"
@@ -365,6 +374,14 @@ pack_extension() {
   dest_zip="$ROOT_DIR/mai-tools-$ext-extension.zip"
   list_file="$TMP_DIR/$ext-files.txt"
 
+  case "$tmp_zip" in
+    /*) ;;
+    *)
+      printf 'Refusing non-absolute archive path: %s\n' "$tmp_zip" >&2
+      exit 1
+      ;;
+  esac
+
   ensure_not_symlink "$dest_zip"
   if [ -n "$(find "$src_dir" -type l)" ]; then
     printf 'Refusing to pack symlink inside %s\n' "$src_dir" >&2
@@ -378,7 +395,13 @@ pack_extension() {
     find . -exec touch -t 200001010000 {} +
     find . -type f > "$list_file.raw"
     LC_ALL=C sort -- "$list_file.raw" > "$list_file"
-    zip -X -q -- "$tmp_zip" -@ < "$list_file"
+    if [ ! -s "$list_file" ]; then
+      printf 'No files found to package in %s\n' "$stage_dir" >&2
+      exit 1
+    fi
+    # Info-ZIP rejects `--` before the archive name; $tmp_zip is validated to start with `/`,
+    # and `-@` reads `./`-prefixed file paths from stdin rather than CLI operands.
+    zip -X -q -@ "$tmp_zip" < "$list_file"
   )
   mv -f -- "$tmp_zip" "$dest_zip"
 }
