@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         run mai-tools on all maimaidx-net pages
 // @namespace    https://github.com/hvboq/mai-tools
-// @version      0.26.354.637
+// @version      0.26.354.639
 // @description  run mai-tools on all maimaidx-net pages
 // @author       Ming-yuen Jien
 // @match        https://maimaidx.jp/*
