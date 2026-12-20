@@ -15,11 +15,12 @@ const referenceBundle = process.env.MAI_TOOLS_BUNDLE_FILE
     ? path.join(buildDir, 'scripts', 'all-in-one.js')
     : filePath('extensions/chrome/all-in-one.js');
 const expectedBaseUrl = (
-  process.env.MAI_TOOLS_HOSTED_BASE_URL || 'https://hvboq.github.io/mai-tools'
+  process.env.MAI_TOOLS_HOSTED_BASE_URL || 'https://vaporlocomotive-dev.github.io/mai-tools'
 ).replace(/\/+$/, '');
 const defaultForbiddenOrigins = [
   'cdpn.io',
   'myjian.github.io',
+  'hvboq.github.io',
   'http://localhost:8080',
 ];
 const extraForbiddenOrigins = (process.env.MAI_TOOLS_FORBIDDEN_BASE_URLS || '')
@@ -139,7 +140,7 @@ function normalizeZipEntry(entry) {
 
 function checkNoForbiddenOrigins(text, label) {
   for (const forbidden of forbiddenOrigins) {
-    if (forbidden !== expectedBaseUrl) {
+    if (!expectedBaseUrl.includes(forbidden)) {
       check(!text.includes(forbidden), `${label} still references forbidden origin ${forbidden}`);
     }
   }
@@ -330,6 +331,10 @@ for (const target of extensionTargets) {
 
   if (isRegularFile(filePath(target.zip), target.zip)) {
     const zipEntries = readZipEntries(target.zip);
+    const expectedFileSet = new Set(target.files);
+    for (const entryName of zipEntries.keys()) {
+      check(expectedFileSet.has(entryName), `${target.zip} contains unexpected file ${entryName}`);
+    }
     for (const expectedFile of target.files) {
       check(zipEntries.has(expectedFile), `${target.zip} is missing ${expectedFile}`);
       if (zipEntries.has(expectedFile) && regularFiles.has(expectedFile)) {

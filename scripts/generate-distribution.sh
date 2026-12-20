@@ -4,7 +4,7 @@ set -eu
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || exit 1
 BUILD_DIR="${MAI_TOOLS_BUILD_DIR:-$ROOT_DIR/build}"
 SOURCE_DIR="${MAI_TOOLS_SOURCE_DIR:-$ROOT_DIR}"
-HOSTED_BASE_URL="${MAI_TOOLS_HOSTED_BASE_URL:-https://hvboq.github.io/mai-tools}"
+HOSTED_BASE_URL="${MAI_TOOLS_HOSTED_BASE_URL:-https://vaporlocomotive-dev.github.io/mai-tools}"
 HOSTED_BASE_URL="${HOSTED_BASE_URL%/}"
 BUNDLE_FILE="$BUILD_DIR/scripts/all-in-one.js"
 TMP_DIR=""
@@ -23,7 +23,7 @@ validate_base_url() {
     *) return 1 ;;
   esac
   case "$url" in
-    *[\'\"\\\;\`\$]*|*[[:space:]]*|*cdpn.io*|*myjian.github.io*|*localhost:8080*) return 1 ;;
+    *[\'\"\\\;\`\$]*|*[[:space:]]*|*cdpn.io*|*myjian.github.io*|*hvboq.github.io*|*localhost:8080*) return 1 ;;
   esac
   printf '%s\n' "$url" | grep -Eq '^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?$'
 }
@@ -152,7 +152,7 @@ ensure_not_symlink "$ROOT_DIR/install-mai-tools.user.js"
 cat > "$ROOT_DIR/install-mai-tools.meta.js" <<META
 // ==UserScript==
 // @name         run mai-tools on all maimaidx-net pages
-// @namespace    https://github.com/hvboq/mai-tools
+// @namespace    https://github.com/vaporlocomotive-dev/mai-tools
 // @version      $VERSION
 // @description  run mai-tools on all maimaidx-net pages
 // @author       Ming-yuen Jien
@@ -160,15 +160,15 @@ cat > "$ROOT_DIR/install-mai-tools.meta.js" <<META
 // @match        https://maimaidx-eng.com/*
 // @icon         data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==
 // @grant        none
-// @downloadURL  https://cdn.jsdelivr.net/gh/hvboq/mai-tools@gh-pages/install-mai-tools.user.js
-// @updateURL    https://cdn.jsdelivr.net/gh/hvboq/mai-tools@gh-pages/install-mai-tools.meta.js
+// @downloadURL  https://cdn.jsdelivr.net/gh/vaporlocomotive-dev/mai-tools@gh-pages/install-mai-tools.user.js
+// @updateURL    https://cdn.jsdelivr.net/gh/vaporlocomotive-dev/mai-tools@gh-pages/install-mai-tools.meta.js
 // ==/UserScript==
 META
 
 cat > "$ROOT_DIR/install-mai-tools.user.js" <<USER
 // ==UserScript==
 // @name         run mai-tools on all maimaidx-net pages
-// @namespace    https://github.com/hvboq/mai-tools
+// @namespace    https://github.com/vaporlocomotive-dev/mai-tools
 // @version      $VERSION
 // @description  run mai-tools on all maimaidx-net pages
 // @author       Ming-yuen Jien
@@ -176,8 +176,8 @@ cat > "$ROOT_DIR/install-mai-tools.user.js" <<USER
 // @match        https://maimaidx-eng.com/*
 // @icon         data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==
 // @grant        none
-// @downloadURL  https://cdn.jsdelivr.net/gh/hvboq/mai-tools@gh-pages/install-mai-tools.user.js
-// @updateURL    https://cdn.jsdelivr.net/gh/hvboq/mai-tools@gh-pages/install-mai-tools.meta.js
+// @downloadURL  https://cdn.jsdelivr.net/gh/vaporlocomotive-dev/mai-tools@gh-pages/install-mai-tools.user.js
+// @updateURL    https://cdn.jsdelivr.net/gh/vaporlocomotive-dev/mai-tools@gh-pages/install-mai-tools.meta.js
 // ==/UserScript==
 
 (function() {
@@ -278,7 +278,7 @@ cat > "$ROOT_DIR/extensions/firefox/manifest.json" <<MANIFEST_FIREFOX
   "description": "Run mai-tools on all maimaidx-net pages.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "mai-tools@hvboq.github.io"
+      "id": "mai-tools@vaporlocomotive-dev.github.io"
     }
   },
   "content_scripts": [
@@ -391,6 +391,7 @@ pack_extension() {
   mkdir -p -- "$stage_dir"
   cp -R -- "$src_dir/." "$stage_dir/"
   (
+    export TZ=UTC
     cd -- "$stage_dir" || exit 1
     find . -exec touch -t 200001010000 {} +
     find . -type f > "$list_file.raw"

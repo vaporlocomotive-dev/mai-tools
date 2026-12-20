@@ -8,8 +8,8 @@ if (!sourceRoot) {
   process.exit(1);
 }
 
-const allowedOrigin = process.env.MAI_TOOLS_ALLOWED_ORIGIN || 'https://hvboq.github.io';
-const hostedBaseUrl = process.env.MAI_TOOLS_HOSTED_BASE_URL || 'https://hvboq.github.io/mai-tools';
+const allowedOrigin = process.env.MAI_TOOLS_ALLOWED_ORIGIN || 'https://vaporlocomotive-dev.github.io';
+const hostedBaseUrl = process.env.MAI_TOOLS_HOSTED_BASE_URL || 'https://vaporlocomotive-dev.github.io/mai-tools';
 const untrustedOrigins = [
   'https://cdpn.io',
   'https://myjian.github.io',

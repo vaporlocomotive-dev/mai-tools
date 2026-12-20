@@ -1,7 +1,7 @@
 import {isMaimaiNetOrigin} from './game-region';
 import {isAllowedOrigin} from './util';
 
-export const FALLBACK_MAI_TOOLS_BASE_URL = 'https://hvboq.github.io/mai-tools';
+export const FALLBACK_MAI_TOOLS_BASE_URL = 'https://vaporlocomotive-dev.github.io/mai-tools';
 // const fallbackMaiToolsBaseUrl = "http://localhost:8080";
 
 /**

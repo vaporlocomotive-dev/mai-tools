@@ -3,8 +3,13 @@ name: Build with webpack and deploy
 on:
   push:
     branches: ['gh-pages']
+  workflow_dispatch:
 
 permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -14,6 +19,8 @@ jobs:
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/gh-pages'
+    timeout-minutes: 15
 
     permissions:
       pages: write # to deploy to Pages

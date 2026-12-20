@@ -369,7 +369,7 @@ test('R3-6: rating-analyzer excludes UTAGE records and DifficultyDistribution sk
 
 test('R3-7: rating-visualizer validates corrupted localStorage minLv, maxLv, and minRank', () => {
   const doc = createMockDocument([], {
-    origin: 'https://hvboq.github.io',
+    origin: 'https://vaporlocomotive-dev.github.io',
     pathname: '/mai-tools/rating-visualizer/',
   });
   const storage = createMockStorage({
@@ -534,7 +534,7 @@ test('R3-9: getEpochTimeFromText and chart-info handle malformed input without c
           new MockElement('a', {id: 'bookmarklet'}),
         ]),
       ],
-      {origin: 'https://hvboq.github.io', pathname: '/mai-tools/chart-info/'},
+      {origin: 'https://vaporlocomotive-dev.github.io', pathname: '/mai-tools/chart-info/'},
     );
   };
 
@@ -812,7 +812,7 @@ test('R3-10d: fetch-friend-score skips unplayed "―", isolates dxState genre, a
 
 test('R3-10e: LangSwitcher preserves existing query parameters when switching language', () => {
   const doc = createMockDocument([], {
-    origin: 'https://hvboq.github.io',
+    origin: 'https://vaporlocomotive-dev.github.io',
     pathname: '/mai-tools/rating-visualizer/',
     search: '?targetRating=15000',
   });

@@ -20,7 +20,7 @@ test('Bug 1: getScriptHost falls back to hosted URL for browser extension, non-/
     'chrome-extension://abcdefghijklmnop/all-in-one.js',
     'moz-extension://12345678-1234-1234-1234-123456789abc/all-in-one.js',
     'https://cdn.example.com/all-in-one.js',
-    'https://hvboq.github.io/mai-tools/all-in-one.js',
+    'https://vaporlocomotive-dev.github.io/mai-tools/all-in-one.js',
     'http://localhost:8080/scripts/all-in-one.js?t=12345',
   ]) {
     const script = new MockElement('script', {src: untrustedOrInvalidUrl});
@@ -34,12 +34,12 @@ test('Bug 1: getScriptHost falls back to hosted URL for browser extension, non-/
   }
 
   const hostedScript = new MockElement('script', {
-    src: 'https://hvboq.github.io/mai-tools/scripts/all-in-one.js?t=12345',
+    src: 'https://vaporlocomotive-dev.github.io/mai-tools/scripts/all-in-one.js?t=12345',
   });
   withDomGlobals({document: createMockDocument([hostedScript])}, () => {
     assert.equal(
       getScriptHost('analyze-rating-in-newtab'),
-      'https://hvboq.github.io/mai-tools',
+      'https://vaporlocomotive-dev.github.io/mai-tools',
     );
   });
 
@@ -326,7 +326,7 @@ test('Bug 4a: analyze-rating-in-newtab preserves song-list fcap/sync/level over 
           },
         };
         listeners[0]({
-          origin: 'https://hvboq.github.io',
+          origin: 'https://vaporlocomotive-dev.github.io',
           source,
           data: {action: 'fetchScoresFull', payload: 'en-US'},
         });
@@ -398,7 +398,7 @@ test('Bug 5a: fetchRegionOverrides returns [] (not [undefined, undefined]) on mi
       fetch: async () => ({ok: false, text: async () => ''}),
     },
     async () => {
-      const api = new MaiToolsApi('https://hvboq.github.io/mai-tools');
+      const api = new MaiToolsApi('https://vaporlocomotive-dev.github.io/mai-tools');
       const overrides = await api.fetchRegionOverrides('jp');
       assert.deepEqual(overrides, []);
 
@@ -1017,7 +1017,7 @@ test('Bug 15c: calcRecommendedLevels does not skip MAX_LEVEL ranks achievable ab
 
 test('Bug 16: plate-progress honors gameVersion query parameter instead of clamping to LATEST_VERSION', () => {
   const doc = createMockDocument([], {
-    origin: 'https://hvboq.github.io',
+    origin: 'https://vaporlocomotive-dev.github.io',
     pathname: '/mai-tools/plate-progress/',
     search: '?gameVersion=25&region=intl',
   });
@@ -1041,7 +1041,7 @@ test('Bug 18: rating-visualizer avoids float drift for 12.5 SSS and handles inve
   const {RootComponent} = loadModule('rating-visualizer/RootComponent.js');
 
   const driftDoc = createMockDocument([], {
-    origin: 'https://hvboq.github.io',
+    origin: 'https://vaporlocomotive-dev.github.io',
     pathname: '/mai-tools/rating-visualizer/',
   });
   const driftStorage = createMockStorage({
@@ -1059,7 +1059,7 @@ test('Bug 18: rating-visualizer avoids float drift for 12.5 SSS and handles inve
   });
 
   const invertedDoc = createMockDocument([], {
-    origin: 'https://hvboq.github.io',
+    origin: 'https://vaporlocomotive-dev.github.io',
     pathname: '/mai-tools/rating-visualizer/',
   });
   const invertedStorage = createMockStorage({
@@ -1133,7 +1133,7 @@ test('Bug 19: chart-info handles 4-line standard charts and 0-break charts witho
         ]),
       ],
       {
-        origin: 'https://hvboq.github.io',
+        origin: 'https://vaporlocomotive-dev.github.io',
         pathname: '/mai-tools/chart-info/',
         search,
       },

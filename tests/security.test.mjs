@@ -75,7 +75,7 @@ before(() => {
   const mockStorage = createMockStorage();
   globalThis.window = {
     location: {
-      origin: 'https://hvboq.github.io',
+      origin: 'https://vaporlocomotive-dev.github.io',
       protocol: 'https:',
       pathname: '/mai-tools/',
       search: '',
@@ -113,16 +113,18 @@ after(() => {
 });
 
 describe('Origin allowlist and postMessage helpers', () => {
-  it('ALLOWED_ORIGINS only contains https://hvboq.github.io and isAllowedOrigin rejects untrusted origins', () => {
-    assert.deepEqual([...utilMod.ALLOWED_ORIGINS], ['https://hvboq.github.io']);
-    assert.equal(utilMod.isAllowedOrigin('https://hvboq.github.io'), true);
+  it('ALLOWED_ORIGINS only contains https://vaporlocomotive-dev.github.io and isAllowedOrigin rejects untrusted origins', () => {
+    assert.deepEqual([...utilMod.ALLOWED_ORIGINS], ['https://vaporlocomotive-dev.github.io']);
+    assert.equal(utilMod.isAllowedOrigin('https://vaporlocomotive-dev.github.io'), true);
+    assert.equal(utilMod.isAllowedOrigin('https://hvboq.github.io'), false);
 
     for (const badOrigin of [
       'https://cdpn.io',
       'https://myjian.github.io',
+      'https://hvboq.github.io',
       'http://localhost:8080',
-      'https://hvboq.github.io.evil.com',
-      'http://hvboq.github.io',
+      'https://vaporlocomotive-dev.github.io.evil.com',
+      'http://vaporlocomotive-dev.github.io',
       '',
       '*',
     ]) {
@@ -152,15 +154,15 @@ describe('Origin allowlist and postMessage helpers', () => {
 
     utilMod.getPostMessageFunc(targetWindow, '*')('ready', 'en-US');
     utilMod.getPostMessageFunc(targetWindow, '')('ready', 'en-US');
-    utilMod.getPostMessageFunc(null, 'https://hvboq.github.io')('ready', 'en-US');
-    utilMod.getPostMessageFunc({}, 'https://hvboq.github.io')('ready', 'en-US');
+    utilMod.getPostMessageFunc(null, 'https://vaporlocomotive-dev.github.io')('ready', 'en-US');
+    utilMod.getPostMessageFunc({}, 'https://vaporlocomotive-dev.github.io')('ready', 'en-US');
     assert.equal(sent.length, 0);
 
-    utilMod.getPostMessageFunc(targetWindow, 'https://hvboq.github.io')('gameVersion', 26);
+    utilMod.getPostMessageFunc(targetWindow, 'https://vaporlocomotive-dev.github.io')('gameVersion', 26);
     assert.deepEqual(sent, [
       {
         data: {action: 'gameVersion', payload: 26},
-        origin: 'https://hvboq.github.io',
+        origin: 'https://vaporlocomotive-dev.github.io',
       },
     ]);
   });
@@ -225,7 +227,7 @@ describe('Origin allowlist and postMessage helpers', () => {
       {origin: 'https://maimaidx.jp', source: opener, data: ['ready']},
       {origin: 'https://maimaidx.jp', source: opener, data: {action: 123}},
       {origin: 'https://maimaidx.jp', source: otherWindow, data: {action: 'ready'}},
-      {origin: 'https://hvboq.github.io', source: opener, data: {action: 'ready'}},
+      {origin: 'https://vaporlocomotive-dev.github.io', source: opener, data: {action: 'ready'}},
     ]) {
       assert.equal(securityMod.isMessageFromMaimaiOpener(badEvt, opener), false);
     }
@@ -237,7 +239,7 @@ describe('Origin allowlist and postMessage helpers', () => {
 
     assert.equal(
       securityMod.isAllowedIncomingMessage(
-        {origin: 'https://hvboq.github.io', source: childWin, data: {action: 'ready'}},
+        {origin: 'https://vaporlocomotive-dev.github.io', source: childWin, data: {action: 'ready'}},
         currentWin,
       ),
       true,
@@ -246,10 +248,11 @@ describe('Origin allowlist and postMessage helpers', () => {
     for (const badEvt of [
       {origin: 'https://cdpn.io', source: childWin, data: {action: 'ready'}},
       {origin: 'https://myjian.github.io', source: childWin, data: {action: 'ready'}},
+      {origin: 'https://hvboq.github.io', source: childWin, data: {action: 'ready'}},
       {origin: 'http://localhost:8080', source: childWin, data: {action: 'ready'}},
-      {origin: 'https://hvboq.github.io', source: currentWin, data: {action: 'ready'}},
-      {origin: 'https://hvboq.github.io', source: childWin, data: null},
-      {origin: 'https://hvboq.github.io', source: childWin, data: 'ready'},
+      {origin: 'https://vaporlocomotive-dev.github.io', source: currentWin, data: {action: 'ready'}},
+      {origin: 'https://vaporlocomotive-dev.github.io', source: childWin, data: null},
+      {origin: 'https://vaporlocomotive-dev.github.io', source: childWin, data: 'ready'},
     ]) {
       assert.equal(securityMod.isAllowedIncomingMessage(badEvt, currentWin), false);
     }
@@ -374,21 +377,21 @@ describe('DOM, image, CSS, and filename sanitization', () => {
 describe('Bookmarklet and script host hardening', () => {
   it('sanitizeBookmarkletScriptUrl and buildBookmarkletHref enforce allowlist and safe URL quoting', () => {
     const trustedScript = securityMod.sanitizeBookmarkletScriptUrl(
-      'https://hvboq.github.io/mai-tools/',
+      'https://vaporlocomotive-dev.github.io/mai-tools/',
       '/scripts/all-in-one.js',
     );
-    assert.equal(trustedScript, 'https://hvboq.github.io/mai-tools/scripts/all-in-one.js');
+    assert.equal(trustedScript, 'https://vaporlocomotive-dev.github.io/mai-tools/scripts/all-in-one.js');
 
     const fallbackScript = securityMod.sanitizeBookmarkletScriptUrl(
       'https://evil.example/payload";alert(1);//',
       '/scripts/all-in-one.js',
     );
-    assert.equal(fallbackScript, 'https://hvboq.github.io/mai-tools/scripts/all-in-one.js');
+    assert.equal(fallbackScript, 'https://vaporlocomotive-dev.github.io/mai-tools/scripts/all-in-one.js');
 
     const href = securityMod.buildBookmarkletHref(trustedScript);
     assert.equal(href.startsWith('javascript:'), true);
     assert.equal(href.includes('["https://maimaidx.jp","https://maimaidx-eng.com"]'), true);
-    assert.equal(href.includes('https://hvboq.github.io/mai-tools/scripts/all-in-one.js?t='), true);
+    assert.equal(href.includes('https://vaporlocomotive-dev.github.io/mai-tools/scripts/all-in-one.js?t='), true);
     assert.equal(href.includes('myjian.github.io'), false);
   });
 
@@ -403,17 +406,17 @@ describe('Bookmarklet and script host hardening', () => {
       };
       assert.equal(
         scriptHostMod.getScriptHost('all-in-one'),
-        'https://hvboq.github.io/mai-tools',
+        'https://vaporlocomotive-dev.github.io/mai-tools',
       );
 
       globalThis.document = {
         querySelectorAll: () => [
-          {src: 'https://hvboq.github.io/mai-tools/scripts/all-in-one.js?t=123'},
+          {src: 'https://vaporlocomotive-dev.github.io/mai-tools/scripts/all-in-one.js?t=123'},
         ],
       };
       assert.equal(
         scriptHostMod.getScriptHost('all-in-one'),
-        'https://hvboq.github.io/mai-tools',
+        'https://vaporlocomotive-dev.github.io/mai-tools',
       );
     } finally {
       globalThis.document = origDocument;
@@ -424,21 +427,21 @@ describe('Bookmarklet and script host hardening', () => {
     const origLocation = globalThis.window.location;
     try {
       globalThis.window.location = {origin: 'null', protocol: 'file:', pathname: '/index.html'};
-      assert.equal(scriptHostMod.getMaiToolsBaseUrl(), 'https://hvboq.github.io/mai-tools');
+      assert.equal(scriptHostMod.getMaiToolsBaseUrl(), 'https://vaporlocomotive-dev.github.io/mai-tools');
 
       globalThis.window.location = {
         origin: 'https://maimaidx.jp',
         protocol: 'https:',
         pathname: '/maimai-mobile/',
       };
-      assert.equal(scriptHostMod.getMaiToolsBaseUrl(), 'https://hvboq.github.io/mai-tools');
+      assert.equal(scriptHostMod.getMaiToolsBaseUrl(), 'https://vaporlocomotive-dev.github.io/mai-tools');
 
       globalThis.window.location = {
-        origin: 'https://hvboq.github.io',
+        origin: 'https://vaporlocomotive-dev.github.io',
         protocol: 'https:',
         pathname: '/mai-tools/rating-calculator/',
       };
-      assert.equal(scriptHostMod.getMaiToolsBaseUrl(), 'https://hvboq.github.io/mai-tools');
+      assert.equal(scriptHostMod.getMaiToolsBaseUrl(), 'https://vaporlocomotive-dev.github.io/mai-tools');
     } finally {
       globalThis.window.location = origLocation;
     }
@@ -576,8 +579,8 @@ describe('Static source and bundle security invariants', () => {
       return;
     }
     const bundle = fs.readFileSync(bundlePath, 'utf8');
-    assert.equal(bundle.includes('https://hvboq.github.io/mai-tools'), true);
-    for (const forbidden of ['cdpn.io', 'localhost:8080', 'myjian.github.io/mai-tools', 'https://myjian.github.io']) {
+    assert.equal(bundle.includes('https://vaporlocomotive-dev.github.io/mai-tools'), true);
+    for (const forbidden of ['cdpn.io', 'localhost:8080', 'myjian.github.io/mai-tools', 'https://myjian.github.io', 'hvboq.github.io']) {
       assert.equal(bundle.includes(forbidden), false, `Bundle still contains forbidden string: ${forbidden}`);
     }
   });
@@ -658,9 +661,9 @@ function buildTestZip(entries) {
 }
 
 function createFixtureDist(baseDir, {
-  bundleText = 'const BASE = "https://hvboq.github.io/mai-tools";\n',
+  bundleText = 'const BASE = "https://vaporlocomotive-dev.github.io/mai-tools";\n',
   metaText = '// ==UserScript==\n// @version 0.26.1.1\n// ==/UserScript==\n',
-  userText = '// ==UserScript==\n// @version 0.26.1.1\n// ==/UserScript==\nconst u = "https://hvboq.github.io/mai-tools/scripts/all-in-one.js";\n',
+  userText = '// ==UserScript==\n// @version 0.26.1.1\n// ==/UserScript==\nconst u = "https://vaporlocomotive-dev.github.io/mai-tools/scripts/all-in-one.js";\n',
   extraZipEntries = [],
 } = {}) {
   const targets = [
@@ -701,7 +704,7 @@ function runValidateDist(distDir) {
       MAI_TOOLS_ROOT_DIR: distDir,
       MAI_TOOLS_BUILD_DIR: '',
       MAI_TOOLS_BUNDLE_FILE: '',
-      MAI_TOOLS_HOSTED_BASE_URL: 'https://hvboq.github.io/mai-tools',
+      MAI_TOOLS_HOSTED_BASE_URL: 'https://vaporlocomotive-dev.github.io/mai-tools',
       MAI_TOOLS_FORBIDDEN_BASE_URLS: '',
     },
     encoding: 'utf8',
@@ -720,8 +723,8 @@ describe('Distribution workflow and script supply-chain hardening', () => {
     assert.equal(workflow.includes('upstream-source'), false, 'must not check out upstream-source');
     assert.equal(workflow.includes('prepare-upstream-source'), false, 'must not call prepare-upstream-source.mjs');
     assert.match(workflow, /^permissions:\s*\{\}/m);
-    assert.match(workflow, /MAI_TOOLS_ALLOWED_ORIGIN:\s*https:\/\/hvboq\.github\.io/);
-    assert.match(workflow, /MAI_TOOLS_HOSTED_BASE_URL:\s*https:\/\/hvboq\.github\.io\/mai-tools/);
+    assert.match(workflow, /MAI_TOOLS_ALLOWED_ORIGIN:\s*https:\/\/vaporlocomotive-dev\.github\.io/);
+    assert.match(workflow, /MAI_TOOLS_HOSTED_BASE_URL:\s*https:\/\/vaporlocomotive-dev\.github\.io\/mai-tools/);
 
     const usesMatches = [...workflow.matchAll(/^\s*uses:\s*(\S+)/gm)].map((m) => m[1]);
     assert.equal(usesMatches.length >= 5, true, 'expected checkout, setup-node, upload-artifact, checkout, download-artifact');
@@ -834,7 +837,7 @@ describe('Distribution workflow and script supply-chain hardening', () => {
       );
       fs.writeFileSync(
         path.join(buildScriptsDir, 'all-in-one.js'),
-        'console.log("https://hvboq.github.io/mai-tools");\n',
+        'console.log("https://vaporlocomotive-dev.github.io/mai-tools");\n',
       );
 
       const genRes = spawnSync('sh', [copiedScript], {
@@ -845,7 +848,7 @@ describe('Distribution workflow and script supply-chain hardening', () => {
           MAI_TOOLS_VERSION: '0.26.354.636',
           MAI_TOOLS_SOURCE_DIR: workDir,
           MAI_TOOLS_BUILD_DIR: path.join(workDir, 'build'),
-          MAI_TOOLS_HOSTED_BASE_URL: 'https://hvboq.github.io/mai-tools',
+          MAI_TOOLS_HOSTED_BASE_URL: 'https://vaporlocomotive-dev.github.io/mai-tools',
         },
         encoding: 'utf8',
       });
@@ -861,7 +864,7 @@ describe('Distribution workflow and script supply-chain hardening', () => {
             MAI_TOOLS_ROOT_DIR: workDir,
             MAI_TOOLS_BUILD_DIR: path.join(workDir, 'build'),
             MAI_TOOLS_BUNDLE_FILE: '',
-            MAI_TOOLS_HOSTED_BASE_URL: 'https://hvboq.github.io/mai-tools',
+            MAI_TOOLS_HOSTED_BASE_URL: 'https://vaporlocomotive-dev.github.io/mai-tools',
             MAI_TOOLS_FORBIDDEN_BASE_URLS: '',
           },
           encoding: 'utf8',
@@ -884,11 +887,11 @@ describe('Distribution workflow and script supply-chain hardening', () => {
       fs.rmSync(cleanDir, {recursive: true, force: true});
     }
 
-    for (const forbidden of ['cdpn.io', 'myjian.github.io', 'http://localhost:8080']) {
+    for (const forbidden of ['cdpn.io', 'myjian.github.io', 'hvboq.github.io', 'http://localhost:8080']) {
       const bundleDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-bundle-'));
       try {
         createFixtureDist(bundleDir, {
-          bundleText: `const BASE = "https://hvboq.github.io/mai-tools"; const BAD = "${forbidden}";\n`,
+          bundleText: `const BASE = "https://vaporlocomotive-dev.github.io/mai-tools"; const BAD = "${forbidden}";\n`,
         });
         const res = runValidateDist(bundleDir);
         assert.notEqual(res.status, 0, `Expected failure for bundle containing ${forbidden}`);
@@ -900,7 +903,7 @@ describe('Distribution workflow and script supply-chain hardening', () => {
       const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-user-'));
       try {
         createFixtureDist(userDir, {
-          userText: `// ==UserScript==\n// @version 0.26.1.1\n// @namespace ${forbidden}\n// ==/UserScript==\nconst u = "https://hvboq.github.io/mai-tools/scripts/all-in-one.js";\n`,
+          userText: `// ==UserScript==\n// @version 0.26.1.1\n// @namespace ${forbidden}\n// ==/UserScript==\nconst u = "https://vaporlocomotive-dev.github.io/mai-tools/scripts/all-in-one.js";\n`,
         });
         const res = runValidateDist(userDir);
         assert.notEqual(res.status, 0, `Expected failure for userscript containing ${forbidden}`);
@@ -942,6 +945,18 @@ describe('Distribution workflow and script supply-chain hardening', () => {
       assert.match(res.stderr, /unsafe zip entry path/);
     } finally {
       fs.rmSync(traversalZipDir, {recursive: true, force: true});
+    }
+
+    const unexpectedZipDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-zipextra-'));
+    try {
+      createFixtureDist(unexpectedZipDir, {
+        extraZipEntries: [{name: 'unexpected.js', data: 'alert(1)'}],
+      });
+      const res = runValidateDist(unexpectedZipDir);
+      assert.notEqual(res.status, 0);
+      assert.match(res.stderr, /unexpected file/);
+    } finally {
+      fs.rmSync(unexpectedZipDir, {recursive: true, force: true});
     }
 
     const symlinkZipDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-dist-zipsym-'));
