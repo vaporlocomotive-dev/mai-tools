@@ -3,21 +3,30 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
-const rootDir = process.cwd();
-const buildDir = process.env.MAI_TOOLS_BUILD_DIR || path.join(rootDir, 'build');
-const referenceBundle =
-  process.env.MAI_TOOLS_BUNDLE_FILE ||
-  (process.env.MAI_TOOLS_BUILD_DIR
+const rootDir = process.env.MAI_TOOLS_ROOT_DIR
+  ? path.resolve(process.env.MAI_TOOLS_ROOT_DIR)
+  : process.cwd();
+const buildDir = process.env.MAI_TOOLS_BUILD_DIR
+  ? path.resolve(process.env.MAI_TOOLS_BUILD_DIR)
+  : path.join(rootDir, 'build');
+const referenceBundle = process.env.MAI_TOOLS_BUNDLE_FILE
+  ? path.resolve(process.env.MAI_TOOLS_BUNDLE_FILE)
+  : process.env.MAI_TOOLS_BUILD_DIR
     ? path.join(buildDir, 'scripts', 'all-in-one.js')
-    : filePath('extensions/chrome/all-in-one.js'));
-const expectedBaseUrl =
-  process.env.MAI_TOOLS_HOSTED_BASE_URL || 'https://hvboq.github.io/mai-tools';
-const forbiddenBaseUrls = (
-  process.env.MAI_TOOLS_FORBIDDEN_BASE_URLS || 'https://myjian.github.io/mai-tools'
-)
+    : filePath('extensions/chrome/all-in-one.js');
+const expectedBaseUrl = (
+  process.env.MAI_TOOLS_HOSTED_BASE_URL || 'https://hvboq.github.io/mai-tools'
+).replace(/\/+$/, '');
+const defaultForbiddenOrigins = [
+  'cdpn.io',
+  'myjian.github.io',
+  'http://localhost:8080',
+];
+const extraForbiddenOrigins = (process.env.MAI_TOOLS_FORBIDDEN_BASE_URLS || '')
   .split(',')
   .map((value) => value.trim())
   .filter(Boolean);
+const forbiddenOrigins = [...new Set([...defaultForbiddenOrigins, ...extraForbiddenOrigins])];
 
 const extensionTargets = [
   {
@@ -56,6 +65,62 @@ function filePath(relativePath) {
   return path.join(rootDir, relativePath);
 }
 
+function isRegularFile(absPath, label) {
+  let stat;
+  try {
+    stat = fs.lstatSync(absPath);
+  } catch {
+    fail(`Missing ${label}`);
+    return false;
+  }
+
+  if (stat.isSymbolicLink()) {
+    fail(`${label} must not be a symlink`);
+    return false;
+  }
+  if (!stat.isFile()) {
+    fail(`${label} must be a regular file`);
+    return false;
+  }
+  return true;
+}
+
+function checkNoSymlinksInDir(absDir, label) {
+  let stat;
+  try {
+    stat = fs.lstatSync(absDir);
+  } catch {
+    fail(`Missing directory ${label}`);
+    return false;
+  }
+  if (stat.isSymbolicLink()) {
+    fail(`${label} must not be a symlink`);
+    return false;
+  }
+  if (!stat.isDirectory()) {
+    fail(`${label} must be a directory`);
+    return false;
+  }
+
+  const stack = [absDir];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    for (const entry of fs.readdirSync(current)) {
+      const fullPath = path.join(current, entry);
+      const rel = path.relative(rootDir, fullPath).replace(/\\/g, '/');
+      const entryStat = fs.lstatSync(fullPath);
+      if (entryStat.isSymbolicLink()) {
+        fail(`${rel} must not be a symlink`);
+      } else if (entryStat.isDirectory()) {
+        stack.push(fullPath);
+      } else if (!entryStat.isFile()) {
+        fail(`${rel} must be a regular file`);
+      }
+    }
+  }
+  return true;
+}
+
 function readText(relativePath) {
   return fs.readFileSync(filePath(relativePath), 'utf8');
 }
@@ -70,6 +135,21 @@ function sha256Buffer(buffer) {
 
 function normalizeZipEntry(entry) {
   return entry.replace(/\\/g, '/').replace(/^\.\//, '');
+}
+
+function checkNoForbiddenOrigins(text, label) {
+  for (const forbidden of forbiddenOrigins) {
+    if (forbidden !== expectedBaseUrl) {
+      check(!text.includes(forbidden), `${label} still references forbidden origin ${forbidden}`);
+    }
+  }
+}
+
+function isUnsafeZipEntryName(name) {
+  if (!name || name.startsWith('/') || /^[A-Za-z]:/.test(name)) {
+    return true;
+  }
+  return name.split('/').includes('..');
 }
 
 function readZipEntries(relativePath) {
@@ -98,33 +178,71 @@ function readZipEntries(relativePath) {
   let offset = centralDirectoryOffset;
 
   for (let index = 0; index < entryCount; index += 1) {
-    check(zip.readUInt32LE(offset) === 0x02014b50, `${relativePath} has an invalid zip directory`);
-    if (zip.readUInt32LE(offset) !== 0x02014b50) {
+    if (offset + 46 > zip.length || zip.readUInt32LE(offset) !== 0x02014b50) {
+      fail(`${relativePath} has an invalid zip directory`);
       break;
     }
 
+    const versionMadeBy = zip.readUInt16LE(offset + 4);
     const method = zip.readUInt16LE(offset + 10);
     const compressedSize = zip.readUInt32LE(offset + 20);
     const fileNameLength = zip.readUInt16LE(offset + 28);
     const extraLength = zip.readUInt16LE(offset + 30);
     const commentLength = zip.readUInt16LE(offset + 32);
+    const externalAttributes = zip.readUInt32LE(offset + 38);
     const localHeaderOffset = zip.readUInt32LE(offset + 42);
-    const name = normalizeZipEntry(
-      zip.subarray(offset + 46, offset + 46 + fileNameLength).toString('utf8'),
-    );
+
+    const nameEnd = offset + 46 + fileNameLength;
+    if (nameEnd > zip.length) {
+      fail(`${relativePath} has a truncated zip entry header`);
+      break;
+    }
+
+    const name = normalizeZipEntry(zip.subarray(offset + 46, nameEnd).toString('utf8'));
+    if (isUnsafeZipEntryName(name)) {
+      fail(`${relativePath} contains unsafe zip entry path: ${name}`);
+      offset += 46 + fileNameLength + extraLength + commentLength;
+      continue;
+    }
+
+    const createdOnUnix = (versionMadeBy >> 8) === 3;
+    const unixMode = (externalAttributes >>> 16) & 0o170000;
+    if (createdOnUnix && unixMode === 0o120000) {
+      fail(`${relativePath} contains forbidden symlink entry: ${name}`);
+      offset += 46 + fileNameLength + extraLength + commentLength;
+      continue;
+    }
+
+    if (localHeaderOffset + 30 > zip.length || zip.readUInt32LE(localHeaderOffset) !== 0x04034b50) {
+      fail(`${relativePath} has an invalid local header for ${name}`);
+      offset += 46 + fileNameLength + extraLength + commentLength;
+      continue;
+    }
 
     const localNameLength = zip.readUInt16LE(localHeaderOffset + 26);
     const localExtraLength = zip.readUInt16LE(localHeaderOffset + 28);
     const dataStart = localHeaderOffset + 30 + localNameLength + localExtraLength;
-    const compressedData = zip.subarray(dataStart, dataStart + compressedSize);
+    const dataEnd = dataStart + compressedSize;
+    if (dataEnd > zip.length) {
+      fail(`${relativePath} has truncated entry data for ${name}`);
+      offset += 46 + fileNameLength + extraLength + commentLength;
+      continue;
+    }
 
+    const compressedData = zip.subarray(dataStart, dataEnd);
     if (!name.endsWith('/')) {
-      if (method === 0) {
+      if (entries.has(name)) {
+        fail(`${relativePath} contains duplicate zip entry: ${name}`);
+      } else if (method === 0) {
         entries.set(name, compressedData);
       } else if (method === 8) {
-        entries.set(name, zlib.inflateRawSync(compressedData));
+        try {
+          entries.set(name, zlib.inflateRawSync(compressedData));
+        } catch (err) {
+          fail(`${relativePath} failed to inflate ${name}: ${err.message}`);
+        }
       } else {
-        check(false, `${relativePath} uses unsupported zip method ${method} for ${name}`);
+        fail(`${relativePath} uses unsupported zip method ${method} for ${name}`);
       }
     }
 
@@ -152,60 +270,69 @@ function validateVersion(version, source) {
   }
 }
 
-check(fs.existsSync(referenceBundle), `Missing reference bundle: ${referenceBundle}`);
-
-let referenceHash = null;
-if (fs.existsSync(referenceBundle)) {
-  referenceHash = crypto.createHash('sha256').update(fs.readFileSync(referenceBundle)).digest('hex');
-}
+const hasReferenceBundle = isRegularFile(referenceBundle, `reference bundle: ${referenceBundle}`);
+const referenceHash = hasReferenceBundle
+  ? crypto.createHash('sha256').update(fs.readFileSync(referenceBundle)).digest('hex')
+  : null;
 
 const versions = new Map();
 
 for (const target of extensionTargets) {
-  const manifestPath = `${target.dir}/manifest.json`;
-  const manifest = JSON.parse(readText(manifestPath));
-  validateVersion(manifest.version, `${target.name} manifest`);
-  versions.set(target.name, manifest.version);
+  checkNoSymlinksInDir(filePath(target.dir), target.dir);
 
-  const contentScript = readText(`${target.dir}/content-script.js`);
-  check(
-    !/https?:\/\//.test(contentScript),
-    `${target.name} content script must not load remote executable code`,
-  );
-  check(
-    contentScript.includes('runtime.getURL("all-in-one.js")') ||
-      contentScript.includes('chrome.runtime.getURL("all-in-one.js")'),
-    `${target.name} content script must load packaged all-in-one.js`,
-  );
+  const regularFiles = new Set();
+  for (const expectedFile of target.files) {
+    if (isRegularFile(filePath(`${target.dir}/${expectedFile}`), `${target.dir}/${expectedFile}`)) {
+      regularFiles.add(expectedFile);
+    }
+  }
+
+  const manifestPath = `${target.dir}/manifest.json`;
+  if (regularFiles.has('manifest.json')) {
+    try {
+      const manifest = JSON.parse(readText(manifestPath));
+      validateVersion(manifest.version, `${target.name} manifest`);
+      versions.set(target.name, manifest.version);
+    } catch (err) {
+      fail(`${manifestPath} is not valid JSON: ${err.message}`);
+    }
+  }
+
+  const contentScriptPath = `${target.dir}/content-script.js`;
+  if (regularFiles.has('content-script.js')) {
+    const contentScript = readText(contentScriptPath);
+    check(
+      !/https?:\/\//.test(contentScript),
+      `${target.name} content script must not load remote executable code`,
+    );
+    check(
+      contentScript.includes('runtime.getURL("all-in-one.js")') ||
+        contentScript.includes('chrome.runtime.getURL("all-in-one.js")'),
+      `${target.name} content script must load packaged all-in-one.js`,
+    );
+  }
 
   const extensionBundlePath = `${target.dir}/all-in-one.js`;
-  check(fs.existsSync(filePath(extensionBundlePath)), `${target.name} all-in-one.js is missing`);
-  if (referenceHash && fs.existsSync(filePath(extensionBundlePath))) {
-    check(
-      sha256(extensionBundlePath) === referenceHash,
-      `${target.name} bundle differs from reference bundle`,
-    );
+  if (regularFiles.has('all-in-one.js')) {
+    if (referenceHash) {
+      check(
+        sha256(extensionBundlePath) === referenceHash,
+        `${target.name} bundle differs from reference bundle`,
+      );
+    }
     const bundleText = readText(extensionBundlePath);
     check(
       bundleText.includes(expectedBaseUrl),
       `${target.name} bundle does not reference ${expectedBaseUrl}`,
     );
-    for (const forbiddenBaseUrl of forbiddenBaseUrls) {
-      if (forbiddenBaseUrl !== expectedBaseUrl) {
-        check(
-          !bundleText.includes(forbiddenBaseUrl),
-          `${target.name} bundle still references ${forbiddenBaseUrl}`,
-        );
-      }
-    }
+    checkNoForbiddenOrigins(bundleText, `${target.name} bundle`);
   }
 
-  check(fs.existsSync(filePath(target.zip)), `${target.zip} is missing`);
-  if (fs.existsSync(filePath(target.zip))) {
+  if (isRegularFile(filePath(target.zip), target.zip)) {
     const zipEntries = readZipEntries(target.zip);
     for (const expectedFile of target.files) {
       check(zipEntries.has(expectedFile), `${target.zip} is missing ${expectedFile}`);
-      if (zipEntries.has(expectedFile)) {
+      if (zipEntries.has(expectedFile) && regularFiles.has(expectedFile)) {
         check(
           sha256Buffer(zipEntries.get(expectedFile)) === sha256(`${target.dir}/${expectedFile}`),
           `${target.zip} contains stale ${expectedFile}`,
@@ -215,17 +342,24 @@ for (const target of extensionTargets) {
   }
 }
 
-const userscriptMeta = readText('install-mai-tools.meta.js');
-const userscript = readText('install-mai-tools.user.js');
-for (const [source, text] of [
-  ['install-mai-tools.meta.js', userscriptMeta],
-  ['install-mai-tools.user.js', userscript],
-]) {
+for (const source of ['install-mai-tools.meta.js', 'install-mai-tools.user.js']) {
+  if (!isRegularFile(filePath(source), source)) {
+    continue;
+  }
+  const text = readText(source);
   const match = text.match(/^\/\/ @version\s+(.+)$/m);
   check(Boolean(match), `${source} @version is missing`);
   if (match) {
     validateVersion(match[1], source);
     versions.set(source, match[1]);
+  }
+  checkNoForbiddenOrigins(text, source);
+  if (source === 'install-mai-tools.user.js') {
+    const expectedScriptUrl = `${expectedBaseUrl}/scripts/all-in-one.js`;
+    check(
+      text.includes(expectedScriptUrl),
+      `${source} does not reference ${expectedScriptUrl}`,
+    );
   }
 }
 
