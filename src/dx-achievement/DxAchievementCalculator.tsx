@@ -1,8 +1,52 @@
-import {SyntheticEvent, useCallback, useMemo, useState} from 'react';
+import {SyntheticEvent, useCallback, useEffect, useMemo, useState} from 'react';
 
+import {LangSwitcher} from '../common/components/LangSwitcher';
+import {getInitialLanguage, Language} from '../common/lang';
+import {LangContext} from '../common/lang-react';
 import {QueryParam} from '../common/query-params';
 import {DxAchvDetails} from './DxAchvDetails';
 import {calculateDxAchvFromFinaleResult} from './finaleBacktracing';
+
+const MessagesByLang = {
+  [Language.en_US]: {
+    title: 'Convert maimai FiNALE achievement to DX achievement',
+    fillExample: 'Fill example data',
+    reset: 'Reset',
+    finaleAchievement: 'Finale Achievement:',
+    totalScore: 'Total Score:',
+    breakScore: 'Break Score:',
+    breakJudgements: 'Break Judgements:',
+    linkToResult: 'Link to this result',
+    dxAchievement: 'DX Achievement',
+    dxAchievementRange: 'DX Achievement Range',
+  },
+  [Language.zh_TW]: {
+    title: 'maimai 舊框達成率轉換 DX 達成率',
+    fillExample: '填入範例資料',
+    reset: '重設',
+    finaleAchievement: '舊框達成率：',
+    totalScore: '總分：',
+    breakScore: 'Break 分數：',
+    breakJudgements: 'Break 判定數：',
+    linkToResult: '此結果的連結',
+    dxAchievement: 'DX 達成率',
+    dxAchievementRange: 'DX 達成率範圍',
+  },
+  [Language.ko_KR]: {
+    title: 'maimai FiNALE 정확도 → DX 정확도 변환기',
+    fillExample: '예시 데이터 채우기',
+    reset: '초기화',
+    finaleAchievement: 'FiNALE 정확도:',
+    totalScore: '총점:',
+    breakScore: 'Break 점수:',
+    breakJudgements: 'Break 판정 수:',
+    linkToResult: '이 결과 링크',
+    dxAchievement: 'DX 정확도',
+    dxAchievementRange: 'DX 정확도 범위',
+  },
+};
+
+type Messages = (typeof MessagesByLang)[Language.en_US];
 
 interface InitialState {
   initialFinaleAchvInput: string;
@@ -16,6 +60,13 @@ interface InitialState {
 }
 
 export const DxAchievementCalculator = () => {
+  const lang = getInitialLanguage();
+  const messages = MessagesByLang[lang];
+
+  useEffect(() => {
+    document.title = messages.title;
+  }, [messages.title]);
+
   const initialState = useMemo(
     () => getInitialStateFromQueryParams(new URLSearchParams(location.search)),
     [location.search],
@@ -38,15 +89,14 @@ export const DxAchievementCalculator = () => {
   );
 
   const getUrlForCurrentInput = useCallback(() => {
-    return (
-      '?' +
-      new URLSearchParams({
-        [QueryParam.Achievement]: finaleAchv.toFixed(2),
-        [QueryParam.BreakScore]: breakScore.toString(),
-        [QueryParam.TotalScore]: totalScore.toString(),
-        [QueryParam.BreakJudgement]: breakJudgements.join('-'),
-      })
-    );
+    const params = new URLSearchParams({
+      [QueryParam.Achievement]: finaleAchv.toFixed(2),
+      [QueryParam.BreakScore]: breakScore.toString(),
+      [QueryParam.TotalScore]: totalScore.toString(),
+      [QueryParam.BreakJudgement]: breakJudgements.join('-'),
+    });
+    appendCurrentLangParam(params);
+    return '?' + params.toString();
   }, [finaleAchv, totalScore, breakScore, breakJudgements]);
 
   const handleChangeFinaleAchv = useCallback(
@@ -83,19 +133,19 @@ export const DxAchievementCalculator = () => {
   );
 
   return (
-    <>
+    <LangContext.Provider value={lang}>
       <form>
         <div>
-          <button onClick={handleFillExample}>Fill example data</button>
-          <button onClick={handleReset}>Reset</button>
+          <button onClick={handleFillExample}>{messages.fillExample}</button>
+          <button onClick={handleReset}>{messages.reset}</button>
         </div>
         <div>
-          <strong>Finale Achievement:</strong>
+          <strong>{messages.finaleAchievement}</strong>
           <br />
           <input onChange={handleChangeFinaleAchv} defaultValue={initialFinaleAchvInput}></input>%
         </div>
         <div>
-          <strong>Total Score:</strong>
+          <strong>{messages.totalScore}</strong>
           <br />
           <input
             name="totalScore"
@@ -104,7 +154,7 @@ export const DxAchievementCalculator = () => {
           ></input>
         </div>
         <div>
-          <strong>Break Score:</strong>
+          <strong>{messages.breakScore}</strong>
           <br />
           <input
             name="breakScore"
@@ -113,7 +163,7 @@ export const DxAchievementCalculator = () => {
           ></input>
         </div>
         <div>
-          <strong>Break Judgements:</strong>
+          <strong>{messages.breakJudgements}</strong>
           <br />
           <div className="judgementInputRow">
             <div className="judgementInputCol perfectJudgement">
@@ -160,19 +210,31 @@ export const DxAchievementCalculator = () => {
         </div>
       </form>
       <div className="resultHeading">
-        <h3>{getDxAchvRange(distByAchv)}</h3>
-        <a href={getUrlForCurrentInput()}>Link to this result</a>
+        <h3>{getDxAchvRange(distByAchv, messages)}</h3>
+        <a href={getUrlForCurrentInput()}>{messages.linkToResult}</a>
       </div>
       {Array.from(distByAchv.entries()).map(([dxAchv, dist], index) => (
         <DxAchvDetails key={index} dxAchv={dxAchv} breakDist={dist} />
       ))}
-    </>
+      <footer className="footer">
+        <hr />
+        <LangSwitcher />
+      </footer>
+    </LangContext.Provider>
   );
 };
 
-function getDxAchvRange(distsByAchv: Map<string, unknown>) {
+function appendCurrentLangParam(params: URLSearchParams): URLSearchParams {
+  const hl = new URLSearchParams(location.search).get(QueryParam.HostLanguage);
+  if (hl) {
+    params.set(QueryParam.HostLanguage, hl);
+  }
+  return params;
+}
+
+function getDxAchvRange(distsByAchv: Map<string, unknown>, messages: Messages) {
   if (!distsByAchv.size) {
-    return `DX Achievement: ?`;
+    return `${messages.dxAchievement}: ?`;
   }
   let min: string | undefined;
   let max: string | undefined;
@@ -189,24 +251,26 @@ function getDxAchvRange(distsByAchv: Map<string, unknown>) {
       max = key;
     }
   }
-  if (min === max) return `DX Achievement: ${min}%`;
-  return `DX Achievement Range: ${min}% - ${max}%`;
+  if (min === max) return `${messages.dxAchievement}: ${min}%`;
+  return `${messages.dxAchievementRange}: ${min}% - ${max}%`;
 }
 
 function handleFillExample(evt: SyntheticEvent) {
   evt.preventDefault();
-  if (Math.random() > 0.5) {
-    // 全人類ノ非想天則 EXPERT
-    location.assign('?achv=100.46&bs=170850&ts=385300&bj=65-2-0-0');
-  } else {
-    // Shake it! MASTER
-    location.assign('?achv=99.96&bs=64050&ts=380850&bj=24-1-0-0');
-  }
+  const params =
+    Math.random() > 0.5
+      ? // 全人類ノ非想天則 EXPERT
+        new URLSearchParams('achv=100.46&bs=170850&ts=385300&bj=65-2-0-0')
+      : // Shake it! MASTER
+        new URLSearchParams('achv=99.96&bs=64050&ts=380850&bj=24-1-0-0');
+  appendCurrentLangParam(params);
+  location.assign('?' + params.toString());
 }
 
 function handleReset(evt: SyntheticEvent) {
   evt.preventDefault();
-  location.assign('?');
+  const params = appendCurrentLangParam(new URLSearchParams());
+  location.assign('?' + params.toString());
 }
 
 function parsePositiveInt(text: string | null): number {

@@ -1,6 +1,19 @@
 import {Difficulty, getDifficultyShortName} from '../common/difficulties';
+import {Language} from '../common/lang';
 import {PlateType, ProgressByDifficulty, VersionInfo} from './plate_info';
 import {PlateProgressTableCell} from './PlateProgressTableCell';
+
+const MessagesByLang = {
+  [Language.en_US]: {
+    total: 'Total',
+  },
+  [Language.zh_TW]: {
+    total: '總計',
+  },
+  [Language.ko_KR]: {
+    total: '합계',
+  },
+};
 
 interface Props {
   activeDifficulties: Difficulty[];
@@ -10,6 +23,7 @@ interface Props {
   selectedDifficulty: Difficulty | null;
   selectedPlateType: PlateType | null;
   selectPlateAndDifficulty: (plate: PlateType, d: Difficulty) => void;
+  lang?: Language;
 }
 
 export function PlateProgressTable(props: Props) {
@@ -21,7 +35,9 @@ export function PlateProgressTable(props: Props) {
     selectedDifficulty,
     selectedPlateType,
     selectPlateAndDifficulty,
+    lang = Language.en_US,
   } = props;
+  const messages = MessagesByLang[lang] ?? MessagesByLang[Language.en_US];
   return (
     <table>
       <thead>
@@ -34,7 +50,7 @@ export function PlateProgressTable(props: Props) {
       </thead>
       <tbody>
         <tr>
-          <th>Total</th>
+          <th>{messages.total}</th>
           {activeDifficulties.map((d, idx) => (
             <PlateProgressTableCell key={idx} value={songCount[d]} d={d} />
           ))}
