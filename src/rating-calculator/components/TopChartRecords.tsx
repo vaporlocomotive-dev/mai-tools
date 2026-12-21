@@ -68,8 +68,7 @@ export const TopChartRecords = (props: Props) => {
     [sortBy, reverse],
   );
 
-  let records = props.records.slice(0, limit);
-  records.forEach((r, i) => (r.order = i + 1));
+  const records = props.records.slice(0, limit).map((r, i) => ({...r, order: i + 1}));
   if (sortBy) {
     records.sort(COMPARATOR.get(sortBy));
     if (reverse) {

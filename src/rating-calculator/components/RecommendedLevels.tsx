@@ -85,7 +85,7 @@ export const RecommendedLevels = ({
                   .map((rank, rowIdx) =>
                     newLvsByRank[rank.title].map((recLv, idx) => (
                       <RecommendedLevelRow
-                        key={rowIdx.toString() + idx}
+                        key={`${rowIdx}-${idx}`}
                         gameRegion={gameRegion}
                         gameVer={gameVer}
                         minGameVer={minNewChartVer}
@@ -107,7 +107,7 @@ export const RecommendedLevels = ({
                   .map((rank, rowIdx) =>
                     oldLvsByRank[rank.title].map((recLv, idx) => (
                       <RecommendedLevelRow
-                        key={rowIdx.toString() + idx}
+                        key={`${rowIdx}-${idx}`}
                         gameRegion={gameRegion}
                         gameVer={gameVer}
                         minGameVer={0}

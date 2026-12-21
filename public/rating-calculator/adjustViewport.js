@@ -3,12 +3,15 @@
   const CW = 550;
   function updateMetaViewport() {
     const viewport = d.querySelector("meta[name='viewport']");
+    if (!viewport) return;
     const ua = n.userAgent.toLowerCase();
     const iOS = ua.includes('iphone') || ua.includes('ipod') || ua.includes('ipad');
-    const w = iOS ? d.documentElement.clientWidth : window.outerWidth;
+    const rawW = iOS ? d.documentElement.clientWidth : w.outerWidth;
+    const width = rawW > 0 ? rawW : d.documentElement.clientWidth;
+    if (!width || width <= 0) return;
     const vpc =
-      w < BASEW
-        ? 'width=' + CW + ',initial-scale=' + w / CW
+      width < BASEW
+        ? 'width=' + CW + ',initial-scale=' + width / CW
         : 'width=device-width,initial-scale=1.0';
     viewport.setAttribute('content', vpc + ',user-scalable=yes,shrink-to-fit=no');
   }

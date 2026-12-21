@@ -1,7 +1,7 @@
 import {memo, useCallback, useEffect, useMemo, useState} from 'react';
 
 import {LangSwitcher} from '../common/components/LangSwitcher';
-import {GameVersion} from '../common/game-version';
+import {GameVersion, validateGameVersion} from '../common/game-version';
 import {getInitialLanguage, Language} from '../common/lang';
 import {LangContext} from '../common/lang-react';
 import {
@@ -13,6 +13,7 @@ import {
   MAX_LEVEL,
 } from '../common/level-helper';
 import {getRankDefinitions} from '../common/rank-functions';
+import {QueryParam} from '../common/query-params';
 import {loadUserPreference, saveUserPreference, UserPreference} from '../common/user-preference';
 import {MultiplierTable} from './MultiplierTable';
 import {LEVELS, OptionsInput} from './OptionsInput';
@@ -45,7 +46,17 @@ export const RootComponent = memo(() => {
   });
   const topPadding = heightUnit * 2 + 50;
   const axisLabelStep = 5;
-  const levels = useMemo(() => getLevelsInRange(minLv, maxLv), [minLv, maxLv]);
+  const gameVer = useMemo(() => {
+    const qp = new URLSearchParams(location.search);
+    return validateGameVersion(
+      qp.get(QueryParam.GameVersion) || qp.get('gameVer'),
+      GameVersion.DX,
+    );
+  }, [location.search]);
+  const levels = useMemo(
+    () => getLevelsInRange(minLv, maxLv, gameVer),
+    [minLv, maxLv, gameVer],
+  );
   const maxRating = calculateMaxRating(levels[levels.length - 1].maxLv);
   const canZoomIn = levels[0].minLv + 1 < levels[levels.length - 1].maxLv;
   const foundRankIdx = allRanks.findIndex((rank) => rank.title == minRank);
@@ -116,7 +127,7 @@ export const RootComponent = memo(() => {
         />
         <div className="container">
           <RatingTable ranks={ranks} levels={levels} displayValue={tableDisplay} />
-          <RecommendedLevels />
+          <RecommendedLevels gameVer={gameVer} />
           <hr className="sectionSep" />
           <MultiplierTable />
           <footer className="footer">
@@ -135,16 +146,16 @@ export const RootComponent = memo(() => {
   );
 });
 
-function getLevelsInRange(minLv: string, maxLv: string): LevelDef[] {
-  let startLv = getMinConstant(GameVersion.PRiSM, minLv);
-  let endLv = getMaxConstant(GameVersion.PRiSM, maxLv);
+function getLevelsInRange(minLv: string, maxLv: string, gameVer: GameVersion): LevelDef[] {
+  let startLv = getMinConstant(gameVer, minLv);
+  let endLv = getMaxConstant(gameVer, maxLv);
   if (startLv > endLv) {
-    startLv = getMinConstant(GameVersion.PRiSM, maxLv);
-    endLv = getMaxConstant(GameVersion.PRiSM, minLv);
+    startLv = getMinConstant(gameVer, maxLv);
+    endLv = getMaxConstant(gameVer, minLv);
   }
   const startTenths = Math.round(startLv * 10);
   const endTenths = Math.round(endLv * 10);
-  const minMinorTenths = Math.round(getMinMinorOfPlus(GameVersion.PRiSM) * 10);
+  const minMinorTenths = Math.round(getMinMinorOfPlus(gameVer) * 10);
   const maxLevelTenths = MAX_LEVEL * 10;
   const lvs: LevelDef[] = [];
   let currentTenths = startTenths;
@@ -159,7 +170,7 @@ function getLevelsInRange(minLv: string, maxLv: string): LevelDef[] {
     lvs.push({
       title: showEachConstant
         ? (currentTenths / 10).toFixed(1)
-        : getOfficialLevel(GameVersion.PRiSM, currentTenths / 10),
+        : getOfficialLevel(gameVer, currentTenths / 10),
       minLv: currentTenths / 10,
       maxLv: (nextTenths - 1) / 10,
     });

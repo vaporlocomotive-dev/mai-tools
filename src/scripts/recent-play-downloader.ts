@@ -389,21 +389,27 @@ enum Column {
     downloadBtn.append(UIString.downloadAsImage);
     downloadBtn.addEventListener('click', () => {
       const elem = d.querySelector('.playRecordContainer');
-      domtoimage.toPng(elem).then((dataUrl: string) => {
-        const dtStr = Array.from(getSelectedDates()).join(',');
-        const filename = 'record_' + dtStr + '.png';
-        const a = ce('a');
-        a.href = dataUrl;
-        a.download = filename;
-        //console.log(a);
-        a.click();
-        //a.innerText = filename;
-        //a.target = "_blank";
-        //a.style.fontSize = "16px";
-        //a.style.color = "blue";
-        //a.style.display = "block";
-        //d.querySelector(".title.m_10").insertAdjacentElement("beforebegin", a);
-      });
+      if (!elem) {
+        return;
+      }
+      domtoimage
+        .toPng(elem)
+        .then((dataUrl: string) => {
+          const dtStr = Array.from(getSelectedDates()).join(',');
+          const filename = 'record_' + dtStr + '.png';
+          const a = ce('a');
+          a.href = dataUrl;
+          a.download = filename;
+          //console.log(a);
+          a.click();
+          //a.innerText = filename;
+          //a.target = "_blank";
+          //a.style.fontSize = "16px";
+          //a.style.color = "blue";
+          //a.style.display = "block";
+          //d.querySelector(".title.m_10").insertAdjacentElement("beforebegin", a);
+        })
+        .catch((err: unknown) => console.warn(err));
     });
     div.append(downloadBtn);
     return div;
@@ -495,7 +501,7 @@ enum Column {
       } catch (e) {
         const footer = d.getElementsByTagName('footer')[0];
         const textarea = ce('textarea');
-        footer.append(textarea);
+        footer?.append(textarea);
         textarea.value = e instanceof Error ? e.message + '\n' + e.stack : String(e);
       }
     })().then((_) => {});

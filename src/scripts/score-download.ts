@@ -74,7 +74,7 @@ import {loadSongDatabase} from '../common/song-props';
       version: '버전',
       allDone:
         '✅ 모든 기록이 로드되었습니다. "복사"를 눌러 클립보드로 복사하고 엑셀이나 구글 시트에 붙여 넣으세요.',
-      pleaseFavoriteFriend: 'Failed to load scores. Please add friend to favorite.', // TODO: translation
+      pleaseFavoriteFriend: '점수를 불러오지 못했습니다. 친구를 즐겨찾기에 추가해 주세요.',
     },
   }[LANG];
 
@@ -266,36 +266,65 @@ import {loadSongDatabase} from '../common/song-props';
 
   async function handleStartDownload(evt: Event) {
     evt.preventDefault();
-    const gameVer = await fetchGameVersion(d.body);
-    const gameRegion = getGameRegionFromOrigin(d.location.origin);
-    const songDb = await loadSongDatabase(gameVer, gameRegion);
-
-    const textarea = document.getElementById('outputText') as HTMLTextAreaElement;
-    if (cache.scores == null) {
-      textarea.value = '';
-      let scores: FullChartRecord[] = [];
-      try {
-        for (const difficulty of DIFFICULTIES) {
-          textarea.value += statusText(LANG, difficulty, false) + '\n';
-          scores = scores.concat(
-            await (friendIdx
-              ? fetchFriendScoresFull(friendIdx, difficulty, songDb, true)
-              : fetchScoresFull(difficulty, new Map(), songDb))
-          );
-        }
-      } catch (err) {
-        console.warn(err);
-        textarea.value += friendIdx ? UIString.pleaseFavoriteFriend : err;
-        return;
-      }
-      cache.scores = scores;
+    const fetchBtn =
+      typeof HTMLButtonElement !== 'undefined' && evt.currentTarget instanceof HTMLButtonElement
+        ? evt.currentTarget
+        : null;
+    const textarea = document.getElementById('outputText') as HTMLTextAreaElement | null;
+    const fetchStatus = document.querySelector('.fetchStatus') as HTMLElement | null;
+    if (fetchBtn) {
+      fetchBtn.disabled = true;
     }
-    const fields = getSelectedFields();
-    textarea.value =
-      getTableHead(fields) +
-      '\n' +
-      cache.scores.map((record) => formatRecord(gameVer, record, fields)).join('\n');
-    (document.querySelector('.fetchStatus') as HTMLElement).innerText = UIString.allDone;
+    try {
+      const gameVer = await fetchGameVersion(d.body);
+      const gameRegion = getGameRegionFromOrigin(d.location.origin);
+      const songDb = await loadSongDatabase(gameVer, gameRegion);
+
+      if (cache.scores == null) {
+        if (textarea) {
+          textarea.value = '';
+        }
+        let scores: FullChartRecord[] = [];
+        try {
+          for (const difficulty of DIFFICULTIES) {
+            if (textarea) {
+              textarea.value += statusText(LANG, difficulty, false) + '\n';
+            }
+            scores = scores.concat(
+              await (friendIdx
+                ? fetchFriendScoresFull(friendIdx, difficulty, songDb, true)
+                : fetchScoresFull(difficulty, new Map(), songDb, true))
+            );
+          }
+        } catch (err) {
+          console.warn(err);
+          if (textarea) {
+            textarea.value += friendIdx ? UIString.pleaseFavoriteFriend : err;
+          }
+          return;
+        }
+        cache.scores = scores;
+      }
+      const fields = getSelectedFields();
+      if (textarea) {
+        textarea.value =
+          getTableHead(fields) +
+          '\n' +
+          cache.scores.map((record) => formatRecord(gameVer, record, fields)).join('\n');
+      }
+      if (fetchStatus) {
+        fetchStatus.innerText = UIString.allDone;
+      }
+    } catch (err) {
+      console.warn(err);
+      if (textarea) {
+        textarea.value += String(err);
+      }
+    } finally {
+      if (fetchBtn) {
+        fetchBtn.disabled = false;
+      }
+    }
   }
 
   if (!isMaimaiNetOrigin(d.location.origin)) {
@@ -303,5 +332,9 @@ import {loadSongDatabase} from '../common/song-props';
   }
 
   d.getElementById('outputArea')?.remove();
-  createOutputArea(d.querySelector('.see_through_block'));
+  const container = d.querySelector('.see_through_block');
+  if (!container) {
+    return;
+  }
+  createOutputArea(container as HTMLElement);
 })(document);

@@ -64,8 +64,13 @@ import {createSafeImageObjectUrl, sanitizeFilename} from '../common/security';
     link.href = href;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+    const firstChild = songnameBlock.childNodes[0];
     songnameBlock.append(link);
-    link.append(songnameBlock.childNodes[0], ' ', DOWNLOAD_ICON);
+    if (firstChild) {
+      link.append(firstChild, ' ', DOWNLOAD_ICON);
+    } else {
+      link.append(DOWNLOAD_ICON);
+    }
   }
 
   async function main() {

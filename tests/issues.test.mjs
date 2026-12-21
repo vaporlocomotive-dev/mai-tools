@@ -386,7 +386,7 @@ test('Issue #74: plate-progress RootComponent renders localized UI and sets docu
     assert.ok(html.includes('<option value="jp">日本</option>'), `Missing zh-TW Japan option: ${html}`);
     assert.ok(html.includes('<option value="intl" selected="">國際</option>'), `Missing zh-TW Intl option: ${html}`);
     assert.ok(html.includes('<h2>玩家： Test</h2>'), `Missing zh-TW player heading: ${html}`);
-    assert.ok(html.includes('aria-label="Language"'), `Missing Language select aria-label: ${html}`);
+    assert.ok(html.includes('name="language"'), `Missing Language select name="language": ${html}`);
     assert.ok(html.includes('<option value="en-US">English</option>'));
     assert.ok(html.includes('<option value="zh-TW" selected="">繁體中文</option>'));
     assert.ok(html.includes('<option value="ko-KR">한국어</option>'));
@@ -495,12 +495,12 @@ test('Issue #74: plate-progress RootComponent switches language statefully witho
       assert.equal(plateProgressEl.props.playerScores.length, 1);
       assert.equal(plateProgressEl.props.playerScores[0].songName, 'Test Song');
 
-      // Switch language via <select aria-label="Language"> to zh-TW
+      // Switch language via <select name="language"> to zh-TW
       const langSelect = findElements(
         tree,
-        (n) => n.type === 'select' && n.props['aria-label'] === 'Language',
+        (n) => n.type === 'select' && n.props.name === 'language',
       )[0];
-      assert.ok(langSelect, 'Expected <select aria-label="Language">');
+      assert.ok(langSelect, 'Expected <select name="language">');
       langSelect.props.onChange({currentTarget: {value: 'zh-TW'}});
 
       tree = harness.render();
@@ -513,7 +513,7 @@ test('Issue #74: plate-progress RootComponent switches language statefully witho
       assert.equal(renderToStaticMarkup(h2s[0]), '<h2>玩家： Tester</h2>');
       const regionSelects = findElements(
         tree,
-        (n) => n.type === 'select' && n.props['aria-label'] !== 'Language',
+        (n) => n.type === 'select' && n.props.name !== 'language',
       );
       const regionHtml = renderToStaticMarkup(regionSelects[0]);
       assert.ok(regionHtml.includes('== 遊戲區域 =='));

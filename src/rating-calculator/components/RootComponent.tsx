@@ -55,6 +55,7 @@ const MessagesByLang = {
 export const RootComponent = () => {
   const referrerRef = useRef<string | null>(getTrustedMaimaiNetOrigin(document.referrer));
   const readySentRef = useRef(false);
+  const hadRatingDataRef = useRef(false);
 
   const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const gameVerParam = queryParams.get(QueryParam.GameVersion);
@@ -109,17 +110,23 @@ export const RootComponent = () => {
 
   useEffect(() => {
     let cancelled = false;
-    loadSongDatabase(gameVer, region).then((songDb) => {
-      if (cancelled) {
-        return;
-      }
-      setSongDatabase(songDb);
-      console.log('Song database:', songDb);
-      const scoresFromQueryParams = readPlayerScoresFromQueryParams(queryParams, songDb);
-      if (scoresFromQueryParams.length > 0) {
-        setPlayerScores((prev) => (prev.length === 0 ? scoresFromQueryParams : prev));
-      }
-    });
+    loadSongDatabase(gameVer, region)
+      .then((songDb) => {
+        if (cancelled) {
+          return;
+        }
+        setSongDatabase(songDb);
+        console.log('Song database:', songDb);
+        const scoresFromQueryParams = readPlayerScoresFromQueryParams(queryParams, songDb);
+        if (scoresFromQueryParams.length > 0) {
+          setPlayerScores((prev) => (prev.length === 0 ? scoresFromQueryParams : prev));
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.warn('Failed to load song database', err);
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -201,9 +208,18 @@ export const RootComponent = () => {
   }, [friendIdx, lang, postMessageToOpener]);
 
   useEffect(() => {
-    if (ratingData) {
-      const timer = setTimeout(() => location.assign('#ratingOutput'), 0);
+    if (ratingData && !hadRatingDataRef.current) {
+      hadRatingDataRef.current = true;
+      const timer = setTimeout(() => {
+        const el = document.getElementById('ratingOutput');
+        if (el && typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView();
+        }
+      }, 0);
       return () => clearTimeout(timer);
+    }
+    if (!ratingData) {
+      hadRatingDataRef.current = false;
     }
   }, [ratingData]);
 
@@ -305,6 +321,9 @@ function updateDocumentTitle(lang: Language) {
       break;
     case Language.zh_TW:
       document.title = 'maimai DX R 値分析工具';
+      break;
+    case Language.ko_KR:
+      document.title = 'maimai DX 레이팅 분석기';
       break;
   }
 }

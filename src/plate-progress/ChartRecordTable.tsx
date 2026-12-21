@@ -42,10 +42,10 @@ export function ChartRecordTable(props: Props) {
   }
   const progress = progressByDifficulty[props.d];
   const doneRecords = progress[1].slice().sort((a, b) => {
-    return a.achievement > b.achievement ? -1 : 1;
+    return a.achievement === b.achievement ? 0 : a.achievement > b.achievement ? -1 : 1;
   });
   const undoneRecords = progress[0].slice().sort((a, b) => {
-    return a.achievement > b.achievement ? -1 : 1;
+    return a.achievement === b.achievement ? 0 : a.achievement > b.achievement ? -1 : 1;
   });
 
   const playedDxSongs = new Set(

@@ -1,4 +1,4 @@
-import {memo, useCallback, useRef, useState} from 'react';
+import {memo, useCallback, useEffect, useRef, useState} from 'react';
 
 import {LevelDef} from '../common/level-helper';
 import {RankDef} from '../common/rank-functions';
@@ -36,6 +36,15 @@ export const RatingVisualizer = memo(
         setHighlightInterval(undefined);
         removeIntervalTimeoutRef.current = 0;
       }, 0);
+    }, []);
+
+    useEffect(() => {
+      return () => {
+        if (removeIntervalTimeoutRef.current) {
+          clearTimeout(removeIntervalTimeoutRef.current);
+          removeIntervalTimeoutRef.current = 0;
+        }
+      };
     }, []);
 
     const cancelRemoveHighlightInterval = useCallback(() => {
