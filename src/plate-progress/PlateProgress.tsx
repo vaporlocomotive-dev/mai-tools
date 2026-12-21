@@ -6,7 +6,7 @@ import {GameVersion} from '../common/game-version';
 import {Language} from '../common/lang';
 import {useLanguage} from '../common/lang-react';
 import {getRemovedSongs} from '../common/removed-songs';
-import {VersionInfo} from './plate_info';
+import {PlateType, VersionInfo} from './plate_info';
 import {PlateProgressDetail} from './PlateProgressDetail';
 
 const BASE_URL = 'https://myjian.github.io/Taiwan-independence/external/plate-info';
@@ -28,6 +28,8 @@ const ErrorMessagesByLang = {
     failedToLoad: '플레이트 데이터를 불러오지 못했습니다',
   },
 };
+
+const VALID_PLATE_TYPES: ReadonlyArray<PlateType> = ['CLEAR', 'FC', 'SSS', 'AP', 'FSD'];
 
 type PlateError =
   | {key: keyof (typeof ErrorMessagesByLang)[Language.en_US]}
@@ -75,7 +77,7 @@ export function PlateProgress(props: Props) {
           }
         } else {
           setVersionInfo(null);
-          setError({text: res.statusText});
+          setError({text: res.statusText || `HTTP ${res.status}`});
         }
       })
       .catch(() => {
@@ -92,7 +94,7 @@ export function PlateProgress(props: Props) {
 
   const errorMessage = error
     ? 'key' in error
-      ? ErrorMessagesByLang[lang][error.key]
+      ? (ErrorMessagesByLang[lang] ?? ErrorMessagesByLang[Language.en_US])[error.key]
       : error.text
     : '';
 
@@ -130,10 +132,23 @@ function sanitizeVersionInfo(
   ) {
     return null;
   }
+  const plateName: Partial<Record<PlateType, string>> = {};
+  for (const key of VALID_PLATE_TYPES) {
+    if (!Object.prototype.hasOwnProperty.call(info.plate_name, key)) {
+      continue;
+    }
+    const value = info.plate_name[key];
+    if (typeof value === 'string' && value.length > 0) {
+      plateName[key] = value;
+    }
+  }
+  if (Object.keys(plateName).length === 0) {
+    return null;
+  }
   const removedSongs = new Set(getRemovedSongs(region, currentVersion));
   return {
     version_name: info.version_name,
-    plate_name: info.plate_name,
+    plate_name: plateName as VersionInfo['plate_name'],
     dx_songs: sanitizeSongList(info.dx_songs).filter((s) => !removedSongs.has(s)),
     std_songs: sanitizeSongList(info.std_songs).filter((s) => !removedSongs.has(s)),
     dx_remaster_songs: sanitizeSongList(info.dx_remaster_songs).filter(

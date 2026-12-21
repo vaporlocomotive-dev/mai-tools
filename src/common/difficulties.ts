@@ -53,8 +53,13 @@ export function getDifficultyByName(cn: string): Difficulty {
   return diff < 0 ? Difficulty.ReMASTER : diff;
 }
 
-export function getDifficultyForRecord(row: HTMLElement): Difficulty {
-  const diffImg = row.querySelector('.playlog_top_container img.playlog_diff') as HTMLImageElement;
+export function getDifficultyForRecord(row: HTMLElement): Difficulty | null {
+  const diffImg = row.querySelector(
+    '.playlog_top_container img.playlog_diff'
+  ) as HTMLImageElement | null;
+  if (!diffImg || !diffImg.src) {
+    return null;
+  }
   const src = diffImg.src.replace(/\?ver=.*$/, '');
   const d = src.substring(src.lastIndexOf('_') + 1, src.lastIndexOf('.'));
   return getDifficultyByName(d);

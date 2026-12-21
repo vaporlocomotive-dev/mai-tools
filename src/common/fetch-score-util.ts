@@ -18,11 +18,11 @@ export function getSongName(row: HTMLElement) {
     }
     return '';
   }
-  return normalizeSongName(row.querySelector<HTMLElement>('.music_name_block').innerText);
+  return normalizeSongName(row.querySelector<HTMLElement>('.music_name_block')?.innerText ?? '');
 }
 
 export function getChartLevel(row: HTMLElement) {
-  return row.querySelector<HTMLElement>('.music_lv_block').innerText;
+  return row.querySelector<HTMLElement>('.music_lv_block')?.innerText ?? '';
 }
 
 export function getChartDifficulty(row: HTMLElement) {
@@ -30,8 +30,8 @@ export function getChartDifficulty(row: HTMLElement) {
     const actualRow = row.querySelector<HTMLElement>('.pointer');
     row = actualRow || row;
   }
-  const d = row.className.match(/music_([a-z]+)_score_back/)[1];
-  return getDifficultyByName(d);
+  const match = row.className.match(/music_([a-z]+)_score_back/);
+  return match ? getDifficultyByName(match[1]) : null;
 }
 
 export function getPlayerName(n: HTMLElement) {

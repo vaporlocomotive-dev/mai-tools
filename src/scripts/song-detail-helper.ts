@@ -112,7 +112,7 @@ type Cache = {
   }
 
   function getSongName(): string {
-    return normalizeSongName(document.querySelector('.m_5.f_15.break').textContent);
+    return normalizeSongName(document.querySelector('.m_5.f_15.break')?.textContent ?? '');
   }
 
   function getSongGenre(): string {
@@ -131,6 +131,6 @@ type Cache = {
   const rows = d.querySelectorAll('.music_score_block.w_310') as NodeListOf<HTMLElement>;
   rows.forEach(addDxStarDetail);
   if (!isUtage) {
-    fetchAndAddInternalLv();
+    fetchAndAddInternalLv().catch((err) => console.warn(err));
   }
 })(document);

@@ -26,7 +26,7 @@ declare global {
       analyzeScore: 'Analyze Score ↗',
     },
     [Language.zh_TW]: {
-      analyzeScore: '️分析分數 ↗',
+      analyzeScore: '分析分數 ↗',
     },
     [Language.ko_KR]: {
       analyzeScore: '정확도 분석하기 ↗',
@@ -76,12 +76,20 @@ declare global {
   }
 
   function getAchv(e: HTMLElement) {
-    const achv = (e.querySelector('.playlog_achievement_txt') as HTMLElement).innerText;
-    return achv.substring(0, achv.length - 1); // remove "%"
+    const achvElem = e.querySelector('.playlog_achievement_txt') as HTMLElement | null;
+    if (!achvElem) {
+      return '';
+    }
+    const achv = achvElem.innerText;
+    return achv.endsWith('%') ? achv.substring(0, achv.length - 1) : achv; // remove "%"
   }
 
   function getNoteDetails(e: HTMLElement) {
-    return (e.querySelector('.playlog_notes_detail') as HTMLElement).innerText
+    const notesElem = e.querySelector('.playlog_notes_detail') as HTMLElement | null;
+    if (!notesElem) {
+      return '';
+    }
+    return notesElem.innerText
       .split('\n')
       .map((s) => s.trim())
       .map((s) => s.replace(/\t/g, '-'))
@@ -90,16 +98,23 @@ declare global {
   }
 
   function getTrack(e: HTMLElement) {
-    return (
-      e.querySelector('.playlog_top_container .sub_title .f_b') as HTMLElement
-    ).innerText.replace(/\b0(\d)/, '$1');
+    const trackElem = e.querySelector(
+      '.playlog_top_container .sub_title .f_b'
+    ) as HTMLElement | null;
+    if (!trackElem) {
+      return '';
+    }
+    return trackElem.innerText.replace(/\b0(\d)/, '$1');
   }
 
   function getPlayDate(e: HTMLElement) {
-    const jpDtText = (
-      e.querySelector('.playlog_top_container .sub_title span:last-child') as HTMLElement
-    ).innerText;
-    return getEpochTimeFromText(jpDtText);
+    const dtElem = e.querySelector(
+      '.playlog_top_container .sub_title span:last-child'
+    ) as HTMLElement | null;
+    if (!dtElem) {
+      return NaN;
+    }
+    return getEpochTimeFromText(dtElem.innerText);
   }
 
   function getIsHighScore(e: HTMLElement) {
@@ -107,25 +122,38 @@ declare global {
   }
 
   function getCombo(e: HTMLElement) {
-    return (e.querySelector('.col2 .playlog_score_block .white') as HTMLElement).innerText;
+    const comboElem = e.querySelector('.col2 .playlog_score_block .white') as HTMLElement | null;
+    return comboElem ? comboElem.innerText : '';
     //return e.querySelector(".col2 .playlog_score_block .white").innerText.replace("/", " / ");
   }
 
-  function getSongImage(e: HTMLElement) {
-    const img = e.querySelector('img.music_img') as HTMLImageElement;
+  function getSongImage(e: HTMLElement): string | null {
+    const img = e.querySelector('img.music_img') as HTMLImageElement | null;
+    if (!img || img.width <= 0 || img.height <= 0) {
+      return null;
+    }
     const canvas = d.createElement('canvas');
     canvas.width = img.width;
     canvas.height = img.height;
     const context = canvas.getContext('2d');
-    context.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL();
+    if (!context) {
+      return null;
+    }
+    try {
+      context.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL();
+    } catch (err) {
+      console.warn('Failed to capture song image', err);
+      return null;
+    }
   }
 
   function getRankTitle(e: HTMLElement) {
-    const src = (e.querySelector('.playlog_scorerank') as HTMLImageElement).src.replace(
-      /\?ver=.*$/,
-      ''
-    );
+    const img = e.querySelector('.playlog_scorerank') as HTMLImageElement | null;
+    if (!img || !img.src) {
+      return '';
+    }
+    const src = img.src.replace(/\?ver=.*$/, '');
     const title = src.substring(src.lastIndexOf('/') + 1, src.lastIndexOf('.'));
     return title.toUpperCase().replace('PLUS', '+');
   }
@@ -139,9 +167,13 @@ declare global {
   }
 
   function getApFcImage(e: HTMLElement) {
-    const src = (
-      e.querySelector('.playlog_result_innerblock > img:nth-child(2)') as HTMLImageElement
-    ).src.replace(/\?ver=.*$/, '');
+    const img = e.querySelector(
+      '.playlog_result_innerblock > img:nth-child(2)'
+    ) as HTMLImageElement | null;
+    if (!img || !img.src) {
+      return Promise.resolve(null);
+    }
+    const src = img.src.replace(/\?ver=.*$/, '');
     const title = src.substring(src.lastIndexOf('/') + 1, src.lastIndexOf('.'));
     if (title === 'fc_dummy') {
       return Promise.resolve(null);
@@ -154,9 +186,13 @@ declare global {
   }
 
   function getSyncResult(e: HTMLElement) {
-    const src = (
-      e.querySelector('.playlog_result_innerblock > img:nth-child(3)') as HTMLImageElement
-    ).src.replace(/\?ver=.*$/, '');
+    const img = e.querySelector(
+      '.playlog_result_innerblock > img:nth-child(3)'
+    ) as HTMLImageElement | null;
+    if (!img || !img.src) {
+      return null;
+    }
+    const src = img.src.replace(/\?ver=.*$/, '');
     const title = src.substring(src.lastIndexOf('/') + 1, src.lastIndexOf('.'));
     switch (title) {
       case 'fs':
@@ -204,11 +240,13 @@ declare global {
 
   function addScoreConverterLink() {
     removeScrollControl(d);
+    const playDate = getPlayDate(d.body);
+    const diff = getDifficultyForRecord(d.body);
     const queryParams = new URLSearchParams({
-      [QueryParam.Date]: getPlayDate(d.body).toString(),
+      [QueryParam.Date]: Number.isFinite(playDate) ? playDate.toString() : '',
       [QueryParam.Track]: getTrack(d.body),
       [QueryParam.SongTitle]: getSongName(d.body),
-      [QueryParam.Difficulty]: getDifficultyForRecord(d.body).toString(),
+      [QueryParam.Difficulty]: diff != null ? diff.toString() : '',
       [QueryParam.Achievement]: getAchv(d.body),
       [QueryParam.HighScore]: getIsHighScore(d.body).toString(),
       [QueryParam.NoteDetails]: getNoteDetails(d.body),
@@ -235,8 +273,11 @@ declare global {
       const source = evt.source as WindowProxy;
       let rankTitle = '';
       switch (data.action) {
-        case 'ready':
-          source.postMessage({action: 'songImage', imgSrc: getSongImage(d.body)}, evt.origin);
+        case 'ready': {
+          const imgSrc = getSongImage(d.body);
+          if (imgSrc) {
+            source.postMessage({action: 'songImage', imgSrc}, evt.origin);
+          }
           getApFcImage(d.body)
             .then((img) => {
               if (img) {
@@ -252,12 +293,15 @@ declare global {
             })
             .catch((err) => console.warn(err));
           rankTitle = getRankTitle(d.body);
-          getRankImage(rankTitle)
-            .then((img) => {
-              source.postMessage({action: 'rankImage', title: rankTitle, img}, evt.origin);
-            })
-            .catch((err) => console.warn(err));
+          if (rankTitle) {
+            getRankImage(rankTitle)
+              .then((img) => {
+                source.postMessage({action: 'rankImage', title: rankTitle, img}, evt.origin);
+              })
+              .catch((err) => console.warn(err));
+          }
           break;
+        }
         case 'getRankImage':
           if (typeof data.payload === 'string') {
             rankTitle = data.payload;

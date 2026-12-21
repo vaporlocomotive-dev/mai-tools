@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 
 import {RecommendedLevelRow} from '../common/components/RecommendedLevelRow';
+import {GameVersion} from '../common/game-version';
 import {Language} from '../common/lang';
 import {useLanguage} from '../common/lang-react';
 import {QueryParam} from '../common/query-params';
@@ -21,7 +22,7 @@ const MessagesByLang = {
     target: 'Target',
   },
   [Language.ko_KR]: {
-    target: '과녁',
+    target: '목표',
   },
   [Language.zh_TW]: {
     target: '目標',
@@ -36,7 +37,7 @@ function parsePositiveInt(raw: string | null): number | null {
   return !isNaN(value) && value > 0 ? value : null;
 }
 
-export const RecommendedLevels = () => {
+export const RecommendedLevels = ({gameVer}: {gameVer?: GameVersion}) => {
   const queryParams = new URLSearchParams(location.search);
   const [targetRating, setTargetRating] = useState(
     () =>
@@ -85,7 +86,12 @@ export const RecommendedLevels = () => {
         <tbody>
           {ranks.map((rank) =>
             recLvsByRank[rank.title].map((recLv, idx) => (
-              <RecommendedLevelRow key={idx} rankTitle={rank.title} recLv={recLv} />
+              <RecommendedLevelRow
+                key={`${rank.title}-${idx}`}
+                gameVer={gameVer}
+                rankTitle={rank.title}
+                recLv={recLv}
+              />
             )),
           )}
         </tbody>

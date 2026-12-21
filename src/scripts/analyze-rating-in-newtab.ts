@@ -51,7 +51,7 @@ declare global {
     [Language.ko_KR]: {
       pleaseLogIn: 'maimai DX NET에 로그인 해 주세요.',
       analyze: '레이팅 분석하기',
-      plateProgress: 'Plates', // TODO
+      plateProgress: '플레이트',
     },
   };
 
@@ -104,6 +104,9 @@ declare global {
       const songName = getSongName(row);
       const genre = songName === 'Link' ? await fetchSongGenre(idx) : '';
       const difficulty = getChartDifficulty(row);
+      if (difficulty == null) {
+        continue;
+      }
       const chartType = getChartType(row);
 
       // When multiple records of one chart exist, keep the most recent one
@@ -166,7 +169,12 @@ declare global {
     }
     // Fetch recent plays to include locked charts (e.g. KALEIDXSCOPE) missing from the song list
     send('showProgress', statusText(LANG, null, false));
-    const recentScoreList = await fetchRecentPlays(songDb, visitedCharts);
+    let recentScoreList: ChartRecord[] = [];
+    try {
+      recentScoreList = await fetchRecentPlays(songDb, visitedCharts);
+    } catch (e) {
+      console.warn('Failed to fetch recent plays', e);
+    }
     scoreList = scoreList.concat(recentScoreList);
     // Fetch records from rating page
     try {
@@ -216,14 +224,21 @@ declare global {
     if (location.pathname.indexOf('/maimai-mobile/playerData/') >= 0) {
       analyzeSpan.className += ' f_l';
       const playCountDiv = document.querySelector('.m_5.t_r.f_12');
-      playCountDiv.insertAdjacentElement('afterbegin', analyzeSpan);
+      if (playCountDiv) {
+        playCountDiv.insertAdjacentElement('afterbegin', analyzeSpan);
+      }
     } else {
       // If we are at /maimai-mobile/home/, comment block should exist.
       const playCommentDiv = document.querySelector('.comment_block.f_l.f_12');
       if (playCommentDiv) {
         playCommentDiv.insertAdjacentElement('afterbegin', analyzeSpan);
       } else {
-        profileBlock.querySelector('.name_block').parentElement.append(analyzeSpan);
+        const nameParent = profileBlock.querySelector('.name_block')?.parentElement;
+        if (nameParent) {
+          nameParent.append(analyzeSpan);
+        } else {
+          profileBlock.append(analyzeSpan);
+        }
       }
     }
   }
@@ -248,34 +263,44 @@ declare global {
       }
       const send = getPostMessageFunc(evt.source as WindowProxy, evt.origin);
       if (evt.data.action === 'ready') {
-        send('gameVersion', gameVer);
-        if (isSupportedLanguage(evt.data.payload)) {
-          LANG = evt.data.payload;
-        }
-        const recentRecords = await fetchSelfRecords(gameVer, send);
-        // domCache should be populated by fetchSelfRecords
-        const allSongs = await fetchAllSongs(domCache.get(Difficulty.BASIC));
-        const visitedSongs = new Set<string>();
-        allSongs.forEach((s) =>
-          visitedSongs.add(getSongNicknameWithChartType(s.name, s.genre, s.dx)),
-        );
-        for (const r of recentRecords) {
-          const songKey = getSongNicknameWithChartType(r.songName, r.genre, r.chartType);
-          if (!visitedSongs.has(songKey)) {
-            visitedSongs.add(songKey);
-            allSongs.push({
-              dx: r.chartType,
-              name: r.songName,
-              genre: r.genre,
-            });
+        try {
+          send('gameVersion', gameVer);
+          if (isSupportedLanguage(evt.data.payload)) {
+            LANG = evt.data.payload;
           }
+          const recentRecords = await fetchSelfRecords(gameVer, send);
+          // domCache should be populated by fetchSelfRecords
+          const allSongs = await fetchAllSongs(domCache.get(Difficulty.BASIC));
+          const visitedSongs = new Set<string>();
+          allSongs.forEach((s) =>
+            visitedSongs.add(getSongNicknameWithChartType(s.name, s.genre, s.dx)),
+          );
+          for (const r of recentRecords) {
+            const songKey = getSongNicknameWithChartType(r.songName, r.genre, r.chartType);
+            if (!visitedSongs.has(songKey)) {
+              visitedSongs.add(songKey);
+              allSongs.push({
+                dx: r.chartType,
+                name: r.songName,
+                genre: r.genre,
+              });
+            }
+          }
+          send('allSongs', allSongs);
+        } catch (err) {
+          console.warn('Failed to handle ready message', err);
+          send('showProgress', '');
         }
-        send('allSongs', allSongs);
       } else if (evt.data.action === 'fetchScoresFull') {
-        if (isSupportedLanguage(evt.data.payload)) {
-          LANG = evt.data.payload;
+        try {
+          if (isSupportedLanguage(evt.data.payload)) {
+            LANG = evt.data.payload;
+          }
+          await fetchSelfRecords(gameVer, send, true);
+        } catch (err) {
+          console.warn('Failed to handle fetchScoresFull message', err);
+          send('showProgress', '');
         }
-        fetchSelfRecords(gameVer, send, true);
       } else if (evt.data.action === 'saveLanguage') {
         if (isSupportedLanguage(evt.data.payload)) {
           LANG = evt.data.payload;
@@ -286,5 +311,5 @@ declare global {
     window.addEventListener('message', window.ratingCalcMsgListener);
   }
 
-  main();
+  main().catch((err) => console.warn(err));
 })();

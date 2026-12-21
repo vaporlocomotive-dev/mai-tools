@@ -16,6 +16,9 @@ export async function fetchPage(url: string) {
     throw new Error('fetchPage only accepts relative same-origin paths');
   }
   const response = await fetch(url, {redirect: 'error'});
+  if (response.ok === false) {
+    throw new Error(`Failed to fetch ${url}: ${response.status}`);
+  }
   const html = await response.text();
   const parser = new DOMParser();
   return parser.parseFromString(html, 'text/html');

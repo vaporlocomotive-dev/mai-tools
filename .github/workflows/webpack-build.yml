@@ -53,6 +53,9 @@ jobs:
             fi
           done
 
+      - name: Run post-build bundle tests
+        run: node --test tests/security.test.mjs tests/bugs-r5.test.mjs
+
       - name: Upload Artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

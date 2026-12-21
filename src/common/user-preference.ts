@@ -12,9 +12,17 @@ export const enum UserPreference {
 }
 
 export function loadUserPreference(key: UserPreference) {
-  return window.localStorage.getItem(key);
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 export function saveUserPreference(key: UserPreference, value: string) {
-  window.localStorage.setItem(key, value);
+  try {
+    window.localStorage.setItem(key, value);
+  } catch (err) {
+    console.warn('Failed to save user preference', key, err);
+  }
 }

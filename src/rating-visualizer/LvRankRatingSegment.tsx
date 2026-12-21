@@ -1,4 +1,4 @@
-import {memo, useCallback} from 'react';
+import {KeyboardEvent, memo, useCallback} from 'react';
 
 interface LvRankRatingSegmentProps {
   minAchv: number;
@@ -32,13 +32,31 @@ export const LvRankRatingSegment = memo(
       highlightInterval(minRt, maxRt);
     }, [minRt, maxRt, highlightInterval]);
 
+    const handleKeyDown = useCallback(
+      (evt: KeyboardEvent<HTMLDivElement>) => {
+        if (evt.key === 'Enter' || evt.key === ' ') {
+          evt.preventDefault();
+          highlightInterval(minRt, maxRt);
+        }
+      },
+      [minRt, maxRt, highlightInterval],
+    );
+
     const style = {
       bottom: (minRt - 0.5) * heightUnit + 'px',
       height: (maxRt - minRt + 1) * heightUnit + 'px',
     };
     const className = 'ratingSegment segment' + title.replace('+', 'P');
     return (
-      <div className={className} style={style} title={hoverText} tabIndex={0} onClick={handleClick}>
+      <div
+        className={className}
+        style={style}
+        title={hoverText}
+        tabIndex={0}
+        role="button"
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
+      >
         <div className="ratingSegmentLabel">{title}</div>
       </div>
     );

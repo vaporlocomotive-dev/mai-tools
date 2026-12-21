@@ -134,10 +134,14 @@ export const DxAchievementCalculator = () => {
 
   return (
     <LangContext.Provider value={lang}>
-      <form>
+      <form onSubmit={(evt) => evt.preventDefault()}>
         <div>
-          <button onClick={handleFillExample}>{messages.fillExample}</button>
-          <button onClick={handleReset}>{messages.reset}</button>
+          <button type="button" onClick={handleFillExample}>
+            {messages.fillExample}
+          </button>
+          <button type="button" onClick={handleReset}>
+            {messages.reset}
+          </button>
         </div>
         <div>
           <strong>{messages.finaleAchievement}</strong>

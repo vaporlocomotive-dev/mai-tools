@@ -40,7 +40,7 @@ function downloadJson(fileContent: string, filename: string) {
   // `dxrating.export-${new Date().toISOString()}.json`
   anchor.download = filename + '.json';
   anchor.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function downloadPlayerScores(ratingData: RatingData) {
@@ -54,7 +54,7 @@ function downloadPlayerScores(ratingData: RatingData) {
     level: r.level,
     fcap: r.fcap,
   }));
-  const filename = `maimai-scores-${new Date().toISOString()}`;
+  const filename = `maimai-scores-${new Date().toISOString().replace(/:/g, '-')}`;
   downloadJson(JSON.stringify(records, null, 2), filename);
 }
 
@@ -72,8 +72,8 @@ function downloadAsDxRatingNetJson(ratingData: RatingData, onlyTopRecords: boole
     };
   });
   const filename = onlyTopRecords
-    ? `dxrating-top-${new Date().toISOString()}`
-    : `dxrating-all-${new Date().toISOString()}`;
+    ? `dxrating-top-${new Date().toISOString().replace(/:/g, '-')}`
+    : `dxrating-all-${new Date().toISOString().replace(/:/g, '-')}`;
   downloadJson(JSON.stringify(sheets, null, 2), filename);
 }
 
@@ -112,7 +112,7 @@ export function ShareRating(props: {
       topRecords
         .map<number>(
           // Encode chart type in lower 2 bits, AP status in 3rd bit
-          (rec) => rec.chartType | (rec.fcap === 'AP' ? 4 : 0),
+          (rec) => rec.chartType | (rec.fcap?.includes('AP') ? 4 : 0),
         )
         .join(''),
     );

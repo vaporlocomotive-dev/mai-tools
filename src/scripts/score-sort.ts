@@ -341,11 +341,16 @@ type Cache = {
   function getRankTitle(row: HTMLElement) {
     const rankImg = isFriendScore
       ? row.querySelector('tr:last-child td:last-child img:last-child')
-      : row.children[0].querySelector('img.f_r:not(.music_kind_icon):last-of-type');
+      : row.children[0]?.querySelector('img.f_r:not(.music_kind_icon):last-of-type');
     if (!rankImg) {
       return null;
     }
-    const rankImgPath = new URL((rankImg as HTMLImageElement).src).pathname;
+    let rankImgPath: string;
+    try {
+      rankImgPath = new URL((rankImg as HTMLImageElement).src).pathname;
+    } catch {
+      return null;
+    }
     const lowercaseRank = rankImgPath.substring(
       rankImgPath.lastIndexOf('_') + 1,
       rankImgPath.lastIndexOf('.')
@@ -397,7 +402,7 @@ type Cache = {
     const map = createMap(AP_FC_TYPES, reverse);
     rows.forEach((row) => {
       const status = getApFcStatus(row, isFriendScore);
-      map.get(status).push(row);
+      (map.get(status) ?? map.get(null))?.push(row);
     });
     return createRowsWithSection(map, SectionHeadStyle.Default, rows.length);
   }
@@ -417,6 +422,9 @@ type Cache = {
 
   function getVsResult(row: HTMLElement) {
     const img = row.querySelector('tr:first-child td:nth-child(2) img');
+    if (!img || !(img as HTMLImageElement).src) {
+      return null;
+    }
     const imgSrc = (img as HTMLImageElement).src.replace(/\?ver=.*$/, '');
     const lastUnderscoreIdx = imgSrc.lastIndexOf('_');
     const lastDotIdx = imgSrc.lastIndexOf('.');
@@ -427,7 +435,7 @@ type Cache = {
     const map = createMap(VS_RESULTS, reverse);
     rows.forEach((row) => {
       const res = getVsResult(row);
-      map.get(res).push(row);
+      map.get(res)?.push(row);
     });
     return createRowsWithSection(map, SectionHeadStyle.Default, rows.length);
   }
@@ -455,7 +463,7 @@ type Cache = {
     const map = createMap(DX_STARS, reverse);
     rows.forEach((row) => {
       const dxStar = getDxStar(row);
-      map.get(dxStar).push(row);
+      (map.get(dxStar) ?? map.get(null))?.push(row);
     });
     return createRowsWithSection(map, SectionHeadStyle.DxStar, rows.length);
   }
@@ -552,10 +560,20 @@ type Cache = {
   }
 
   async function addSummaryBlock() {
-    const scorePage = await fetchPage(SELF_SCORE_URLS.get(Difficulty.ReMASTER));
+    let scorePage: Document;
+    try {
+      scorePage = await fetchPage(SELF_SCORE_URLS.get(Difficulty.ReMASTER));
+    } catch (err) {
+      console.warn('Failed to fetch summary table', err);
+      return;
+    }
     const summaryTable = scorePage.querySelector('.music_scorelist_table')?.parentElement;
     if (!summaryTable) {
       console.warn('could not find summary table');
+      return;
+    }
+    const vsResultBlock = d.querySelector('.town_block + .see_through_block');
+    if (!vsResultBlock) {
       return;
     }
     if (!isDxScoreVs) {
@@ -570,7 +588,10 @@ type Cache = {
         rankCount[x] = 0;
       }
       rows.forEach((row) => {
-        rankCount[getRankTitle(row)]++;
+        const key = String(getRankTitle(row));
+        if (key in rankCount) {
+          rankCount[key]++;
+        }
       });
 
       // 9 is the index of A in RANK_TITLES
@@ -579,6 +600,9 @@ type Cache = {
       }
 
       const columns = summaryTable.querySelectorAll('tr:first-child .f_10');
+      if (columns.length < 7) {
+        return;
+      }
       columns[0].textContent = `${rankCount['A']}/${total}`;
       columns[1].textContent = `${rankCount['S']}/${total}`;
       columns[2].textContent = `${rankCount['S+']}/${total}`;
@@ -594,7 +618,10 @@ type Cache = {
         apfcCount[x] = 0;
       }
       rows.forEach((row) => {
-        apfcCount[getApFcStatus(row, true)]++;
+        const key = String(getApFcStatus(row, true));
+        if (key in apfcCount) {
+          apfcCount[key]++;
+        }
       });
 
       // 4 is the index of null
@@ -603,6 +630,9 @@ type Cache = {
       }
 
       const columns = summaryTable.querySelectorAll('tr:nth-child(2) .f_10');
+      if (columns.length < 4) {
+        return;
+      }
       columns[0].textContent = `${apfcCount['FC']}/${total}`;
       columns[1].textContent = `${apfcCount['FC+']}/${total}`;
       columns[2].textContent = `${apfcCount['AP']}/${total}`;
@@ -615,7 +645,10 @@ type Cache = {
         syncCount[x] = 0;
       }
       rows.forEach((row) => {
-        syncCount[getSyncStatus(row, true)]++;
+        const key = String(getSyncStatus(row, true));
+        if (key in syncCount) {
+          syncCount[key]++;
+        }
       });
 
       // 4 is the index of null
@@ -624,6 +657,9 @@ type Cache = {
       }
 
       const columns = summaryTable.querySelectorAll('tr:nth-child(3) .f_10');
+      if (columns.length < 5) {
+        return;
+      }
       columns[0].textContent = `${syncCount['SYNC']}/${total}`;
       columns[1].textContent = `${syncCount['FS']}/${total}`;
       columns[2].textContent = `${syncCount['FS+']}/${total}`;
@@ -637,7 +673,10 @@ type Cache = {
         dxStarCount[x] = 0;
       }
       rows.forEach((row) => {
-        dxStarCount[getDxStar(row)]++;
+        const key = String(getDxStar(row));
+        if (key in dxStarCount) {
+          dxStarCount[key]++;
+        }
       });
 
       for (let i = DX_STARS.length - 2; i >= 1; i--) {
@@ -645,6 +684,9 @@ type Cache = {
       }
 
       const columns = summaryTable.querySelectorAll('tr:last-child .f_10');
+      if (columns.length < 5) {
+        return;
+      }
       columns[0].textContent = `${dxStarCount[DX_STARS[1]]}/${total}`;
       columns[1].textContent = `${dxStarCount[DX_STARS[2]]}/${total}`;
       columns[2].textContent = `${dxStarCount[DX_STARS[3]]}/${total}`;
@@ -659,7 +701,6 @@ type Cache = {
       setTimeout(updateDxStarSummary, 0);
     }
 
-    const vsResultBlock = d.querySelector('.town_block + .see_through_block');
     vsResultBlock.insertAdjacentElement('afterend', summaryTable);
   }
 
@@ -801,7 +842,7 @@ type Cache = {
 
   // main
   if (isFriendScore) {
-    addSummaryBlock();
+    addSummaryBlock().catch((err) => console.warn(err));
   } else {
     expandDualChartRows();
     addDxScoreDetails();
@@ -811,7 +852,7 @@ type Cache = {
   if (firstScrewBlock) {
     firstScrewBlock.insertAdjacentElement('beforebegin', createSortOptions());
     if (!isUtage) {
-      fetchAndAddInternalLvSort();
+      fetchAndAddInternalLvSort().catch((err) => console.warn(err));
     }
   }
 })(document);

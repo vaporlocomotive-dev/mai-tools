@@ -54,14 +54,14 @@ type FriendInfo = {
     [Language.ko_KR]: {
       pleaseLogIn: 'maimai DX NET에 로그인 해 주세요.',
       analyze: '레이팅 분석하기',
-      plateProgress: 'Plates', // TODO: translation
-      pleaseFavoriteFriend: 'Failed to load scores. Please add friend to favorite.', // TODO: translation
+      plateProgress: '플레이트',
+      pleaseFavoriteFriend: '점수를 불러오지 못했습니다. 친구를 즐겨찾기에 추가해 주세요.',
     },
   };
   const friends_cache = new Map<string, FriendInfo>();
 
   function getFriendIdx(n: HTMLElement) {
-    return (n.querySelector('[name=idx]') as HTMLInputElement).value;
+    return (n.querySelector('[name=idx]') as HTMLInputElement | null)?.value ?? '';
   }
 
   function insertAnalyzeButton(gameVer: GameVersion, friend: FriendInfo, container: HTMLElement) {
@@ -100,14 +100,14 @@ type FriendInfo = {
     if (friend.page === FriendPage.FRIEND_VS) {
       analyzeSpan.className += ' d_ib friend_comment_block f_r';
       analyzeSpan.style.transform = 'translate(-25px, -20px)';
-      container.parentElement.insertAdjacentElement('afterend', analyzeSpan);
+      container.parentElement?.insertAdjacentElement('afterend', analyzeSpan);
     } else {
       analyzeSpan.className += ' d_b';
       container
         .querySelector(
           friend.page === FriendPage.FRIEND_LIST ? '.friend_comment_block' : '.comment_block'
         )
-        .insertAdjacentElement('afterbegin', analyzeSpan);
+        ?.insertAdjacentElement('afterbegin', analyzeSpan);
     }
   }
 
@@ -206,16 +206,18 @@ type FriendInfo = {
         const friend =
           typeof evt.data.payload === 'string' ? friends_cache.get(evt.data.payload) : undefined;
         if (friend) {
-          fetchFriendRecords(gameVer, friend, false, send);
-          fetchAllSongs().then((songs) => {
-            send('allSongs', songs);
-          });
+          fetchFriendRecords(gameVer, friend, false, send).catch((err) => console.warn(err));
+          fetchAllSongs()
+            .then((songs) => {
+              send('allSongs', songs);
+            })
+            .catch((err) => console.warn(err));
         }
       } else if (evt.data.action === 'fetchFriendScoresFull') {
         const friend =
           typeof evt.data.payload === 'string' ? friends_cache.get(evt.data.payload) : undefined;
         if (friend) {
-          fetchFriendRecords(gameVer, friend, true, send);
+          fetchFriendRecords(gameVer, friend, true, send).catch((err) => console.warn(err));
         }
       } else if (evt.data.action === 'saveLanguage') {
         if (isSupportedLanguage(evt.data.payload)) {
@@ -227,5 +229,5 @@ type FriendInfo = {
     window.addEventListener('message', window.ratingCalcMsgListener);
   }
 
-  main();
+  main().catch((err) => console.warn(err));
 })(document);

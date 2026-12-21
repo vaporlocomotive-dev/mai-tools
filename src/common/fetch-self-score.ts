@@ -148,7 +148,8 @@ function processRowFull(
 export async function fetchScoresFull(
   difficulty: Difficulty,
   domCache: Map<Difficulty, Document>,
-  songDb: SongDatabase
+  songDb: SongDatabase,
+  throwOnError = false
 ): Promise<FullChartRecord[]> {
   let dom = domCache.get(difficulty);
   if (!dom) {
@@ -156,7 +157,15 @@ export async function fetchScoresFull(
     if (!url) {
       return [];
     }
-    dom = await fetchPage(url);
+    try {
+      dom = await fetchPage(url);
+    } catch (e) {
+      if (throwOnError) {
+        throw e;
+      }
+      console.warn(`Failed to load full score page for difficulty ${difficulty}`, e);
+      return [];
+    }
     domCache.set(difficulty, dom);
   }
   const rows = Array.from(dom.querySelectorAll<HTMLElement>('.main_wrapper.t_c .m_15'));

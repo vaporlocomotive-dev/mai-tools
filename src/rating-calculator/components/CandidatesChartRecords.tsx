@@ -97,7 +97,7 @@ export const CandidateChartRecords = ({
   // Since CiRCLE, All Perfect adds one bonus point.
   const hasAllPerfectBonus = songDatabase.gameVer >= GameVersion.CiRCLE;
   const [includeAp, setIncludeAp] = useState(
-    loadUserPreference(UserPreference.IncludeAllPerfect) === 'true',
+    () => loadUserPreference(UserPreference.IncludeAllPerfect) === 'true',
   );
   const toggleIncludeAp = useCallback((evt: SyntheticEvent<HTMLInputElement>) => {
     const includeAp = evt.currentTarget.checked;
@@ -183,10 +183,10 @@ export const CandidateChartRecords = ({
 
   const endIndex = showAll ? candidates.length : Math.min(candidates.length, CANDIDATE_SONGS_LIMIT);
   // make a copy
-  const candidatesToShow = candidates.slice(0, endIndex).map((r, i) => {
-    r.order = i + 1;
-    return r;
-  });
+  const candidatesToShow = candidates.slice(0, endIndex).map((r, i) => ({
+    ...r,
+    order: i + 1,
+  }));
   if (sortBy) {
     candidatesToShow.sort(COMPARATOR.get(sortBy));
     if (reverse) {

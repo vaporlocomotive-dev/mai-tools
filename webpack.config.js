@@ -1,6 +1,11 @@
 const path = require('path');
 const fs = require('fs');
 const CopyPlugin = require('copy-webpack-plugin');
+const MinimizerPlugin = require(
+  require.resolve('minimizer-webpack-plugin', {
+    paths: [__dirname, path.dirname(require.resolve('webpack'))],
+  }),
+);
 
 const SCRIPTS_INPUT_DIR = './src/scripts';
 const SCRIPTS_OUTPUT_DIR = './scripts';
@@ -49,6 +54,18 @@ module.exports = (env) => ({
   },
   resolve: {
     extensions: ['.tsx', '.ts', '.js'],
+  },
+  optimization: {
+    minimizer: [
+      new MinimizerPlugin({
+        minify: {
+          implementation: MinimizerPlugin.terserMinify,
+          options: {
+            compress: {passes: 2},
+          },
+        },
+      }),
+    ],
   },
   plugins: [
     new CopyPlugin({

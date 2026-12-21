@@ -34,7 +34,7 @@ const MessagesByLang = {
     title: '핸드폰에서 북마크를 어떻게 만드나요?',
     desc: '가장 쉬운 방법은 PC에서 만들고 핸드폰으로 싱크하는 것입니다. 그러나 만약 되지 않는다면, 아래 방법대로 따라해 보세요.',
     chrome1: '북마크 링크를 복사하세요 (클릭)',
-    chrome2: '브라우저 메뉴를 누르고 별 아이콘을 클릭해 현제 페이지를 북마크에 추가하세요.',
+    chrome2: '브라우저 메뉴를 누르고 별 아이콘을 클릭해 현재 페이지를 북마크에 추가하세요.',
     chrome3: '추가된 북마크의 수정 버튼을 누르세요.',
     chrome4: '북마크의 URL을 처음에 복사한 링크로 바꾸세요.',
     chrome5: `북마크 이름을 "${LinkNameByLang[Language.ko_KR]}"로 설정하세요.`,
@@ -50,17 +50,32 @@ export const MobileCreateManual = () => {
 
   const setPageTitle = useCallback(() => {
     document.title = LinkNameByLang[lang];
-  }, []);
+  }, [lang]);
 
-  const copyLink = useCallback((evt: SyntheticEvent) => {
-    evt.preventDefault();
-    if (inputRef.current) {
+  const copyLink = useCallback(
+    (evt: SyntheticEvent) => {
+      evt.preventDefault();
+      if (!inputRef.current) {
+        return;
+      }
       setPageTitle();
       const t = inputRef.current;
-      t.select();
-      document.execCommand('copy');
-    }
-  }, []);
+      const fallbackCopy = () => {
+        t.select();
+        document.execCommand('copy');
+      };
+      try {
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(BOOKMARKLET_LINK).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      } catch {
+        fallbackCopy();
+      }
+    },
+    [setPageTitle],
+  );
 
   const messages = MessagesByLang[lang];
   return (

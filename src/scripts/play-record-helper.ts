@@ -16,8 +16,8 @@ import {fetchSongDetailPage} from '../common/util';
     const songDb = await loadSongDatabase(gameVer, gameRegion);
 
     const name = getSongName(d.body);
-    const songImg = d.querySelector('img.music_img') as HTMLImageElement;
-    const genre = getSongGenreFromImg(name, songImg.src);
+    const songImg = d.querySelector('img.music_img') as HTMLImageElement | null;
+    const genre = songImg?.src ? getSongGenreFromImg(name, songImg.src) : '';
     const chartType = getChartType(d.body);
     if (chartType != ChartType.UTAGE) {
       const props = songDb.getSongProperties(name, genre, chartType);
@@ -46,9 +46,12 @@ import {fetchSongDetailPage} from '../common/util';
     d.location.pathname.includes('/maimai-mobile/record/playlogDetail/')
   ) {
     const diff = getDifficultyForRecord(d.body);
+    if (diff == null) {
+      return;
+    }
     const lv = await fetchChartLv(diff);
     if (lv) {
       addLvToSongTitle(d.body, diff, lv);
     }
   }
-})(document);
+})(document).catch((err) => console.warn(err));

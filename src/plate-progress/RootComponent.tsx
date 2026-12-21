@@ -7,7 +7,13 @@ import {
   getGameRegionFromShortString,
 } from '../common/game-region';
 import {GameVersion, validateGameVersion} from '../common/game-version';
-import {getInitialLanguage, Language, saveLanguage, SUPPORTED_LANGUAGES} from '../common/lang';
+import {
+  getInitialLanguage,
+  isSupportedLanguage,
+  Language,
+  saveLanguage,
+  SUPPORTED_LANGUAGES,
+} from '../common/lang';
 import {LangContext} from '../common/lang-react';
 import {QueryParam} from '../common/query-params';
 import {
@@ -127,6 +133,9 @@ export const RootComponent = () => {
   const handleChangeLanguage = useCallback(
     (evt: SyntheticEvent<HTMLSelectElement>) => {
       const nextLang = evt.currentTarget.value as Language;
+      if (!isSupportedLanguage(nextLang)) {
+        return;
+      }
       setLang(nextLang);
       saveLanguage(nextLang);
       postMessageToOpener({action: 'saveLanguage', payload: nextLang});
@@ -148,14 +157,14 @@ export const RootComponent = () => {
     [setVersion],
   );
 
-  const messages = MessagesByLang[lang];
+  const messages = MessagesByLang[lang] ?? MessagesByLang[Language.en_US];
 
   return (
     <LangContext.Provider value={lang}>
       <div>
         <label>
           {messages.languageLabel}{' '}
-          <select aria-label="Language" onChange={handleChangeLanguage} value={lang}>
+          <select name="language" onChange={handleChangeLanguage} value={lang}>
             {SUPPORTED_LANGUAGES.map((l) => (
               <option key={l} value={l}>
                 {LangText[l]}
@@ -164,7 +173,12 @@ export const RootComponent = () => {
           </select>
         </label>
         <br />
-        <select onChange={handleSelectRegion} value={region}>
+        <select
+          name="region"
+          aria-label={messages.regionPlaceholder}
+          onChange={handleSelectRegion}
+          value={region}
+        >
           <option value="" disabled>
             {messages.regionPlaceholder}
           </option>
@@ -190,5 +204,5 @@ export const RootComponent = () => {
 };
 
 function updateDocumentTitle(lang: Language) {
-  document.title = MessagesByLang[lang].title;
+  document.title = (MessagesByLang[lang] ?? MessagesByLang[Language.en_US]).title;
 }

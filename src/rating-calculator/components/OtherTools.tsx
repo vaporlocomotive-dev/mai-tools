@@ -2,6 +2,7 @@ import {MAIMAI_SONGS_HOME} from '../../common/arcade-songs';
 import {GameVersion} from '../../common/game-version';
 import {Language} from '../../common/lang';
 import {useLanguage} from '../../common/lang-react';
+import {QueryParam} from '../../common/query-params';
 
 const MessagesByLang = {
   [Language.en_US]: {
@@ -41,7 +42,7 @@ interface Props {
 
 export const OtherTools = ({gameVer}: Props) => {
   const messages = MessagesByLang[useLanguage()];
-  const visualizerLink = `../rating-visualizer/?gameVer=${gameVer}`;
+  const visualizerLink = `../rating-visualizer/?${QueryParam.GameVersion}=${gameVer}`;
   return (
     <div className="otherToolsContainer">
       <hr className="sectionSep" />

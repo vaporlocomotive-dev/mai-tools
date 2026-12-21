@@ -119,7 +119,7 @@ import {performLocalization} from './localizePage';
         switch (nt) {
           case 'Break':
             elem = document.getElementById('finalePctPerBreak');
-            elem.innerText += pct.toFixed(2);
+            elem.innerText = pct.toFixed(2);
             break;
           case 'BreakDx':
             elem = document.getElementById('dxPctPerBreak');
@@ -183,6 +183,30 @@ import {performLocalization} from './localizePage';
         ) {
           let noteDetails = trimSpaces(currentLine);
           for (let i = 0; i < DX_NOTE_TYPES.length - 1 && lines.length > 0; i++) {
+            const prevLine = lines[lines.length - 1];
+            if (prevLine === undefined) {
+              break;
+            }
+            if (/(\d+\.\d+)%/.test(prevLine) || /TRACK 0*\d+/.test(prevLine)) {
+              break;
+            }
+            if (prevLine.trim().length === 0) {
+              const aboveLine = lines[lines.length - 2];
+              const aboveJ = aboveLine?.match(/\d+/g);
+              if (
+                !aboveJ ||
+                aboveJ.length < JUDGEMENTS_LEN - 1 ||
+                aboveJ.length > JUDGEMENTS_LEN
+              ) {
+                break;
+              }
+              noteDetails = trimSpaces(lines.pop()) + '_' + noteDetails;
+              continue;
+            }
+            const prevJ = prevLine.match(/\d+/g);
+            if (!prevJ || prevJ.length < JUDGEMENTS_LEN - 1 || prevJ.length > JUDGEMENTS_LEN) {
+              break;
+            }
             noteDetails = trimSpaces(lines.pop()) + '_' + noteDetails;
           }
           query.set(QueryParam.NoteDetails, noteDetails);
