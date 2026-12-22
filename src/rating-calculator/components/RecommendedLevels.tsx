@@ -52,8 +52,8 @@ export const RecommendedLevels = ({
   const messages = MessagesByLang[lang];
   const minNewChartVer = gameVer >= GameVersion.CiRCLE ? gameVer - 1 : gameVer;
   const ranks = getRankDefinitions().slice(0, getRankIndexByAchievement(MIN_ACHIEVEMENT) + 1);
-  const newLvsByRank = calcRecommendedLevels(lowestNewChartRating + 1, ranks);
-  const oldLvsByRank = calcRecommendedLevels(lowestOldChartRating + 1, ranks);
+  const newLvsByRank = calcRecommendedLevels(lowestNewChartRating + 1, ranks, gameVer);
+  const oldLvsByRank = calcRecommendedLevels(lowestOldChartRating + 1, ranks, gameVer);
   const [contentHidden, setContentHidden] = useState<boolean>(false);
   const handleTitleClick = useCallback(() => {
     setContentHidden(prev => !prev);

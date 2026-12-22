@@ -242,6 +242,13 @@ export const RootComponent = () => {
 
   const handleClickAnalyzeRating = useCallback((evt: SyntheticEvent) => {
     evt.preventDefault();
+    const manualCheckbox = document.querySelector(
+      'input[name="showLvInput"]',
+    ) as HTMLInputElement | null;
+    if (manualCheckbox && !manualCheckbox.checked) {
+      setLvOverrides([]);
+      return;
+    }
     const lvInputTextarea = document.querySelector('#lvInput');
     if (lvInputTextarea instanceof HTMLTextAreaElement) {
       saveUserPreference(UserPreference.InternalLvOverride, lvInputTextarea.value);

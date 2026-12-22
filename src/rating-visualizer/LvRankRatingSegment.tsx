@@ -1,6 +1,9 @@
 import {KeyboardEvent, memo, useCallback} from 'react';
 
+import {GameVersion} from '../common/game-version';
+
 interface LvRankRatingSegmentProps {
+  gameVer?: GameVersion;
   minAchv: number;
   minLv: number;
   minFactor: number;
@@ -14,6 +17,7 @@ interface LvRankRatingSegmentProps {
 
 export const LvRankRatingSegment = memo(
   ({
+    gameVer,
     minAchv,
     minLv,
     minFactor,
@@ -25,7 +29,14 @@ export const LvRankRatingSegment = memo(
     highlightInterval,
   }: LvRankRatingSegmentProps) => {
     const minRt = Math.floor(minLv * minAchv * minFactor);
-    const maxRt = Math.floor(maxLv * maxAchv * maxFactor);
+    let maxRt = Math.floor(maxLv * maxAchv * maxFactor);
+    if (
+      gameVer != null &&
+      gameVer >= GameVersion.CiRCLE &&
+      title === 'SSS+'
+    ) {
+      maxRt += 1;
+    }
     const hoverText = minRt < maxRt ? `${minRt} - ${maxRt}` : maxRt.toString();
 
     const handleClick = useCallback(() => {
@@ -34,6 +45,9 @@ export const LvRankRatingSegment = memo(
 
     const handleKeyDown = useCallback(
       (evt: KeyboardEvent<HTMLDivElement>) => {
+        if (evt.ctrlKey || evt.altKey || evt.metaKey || evt.shiftKey) {
+          return;
+        }
         if (evt.key === 'Enter' || evt.key === ' ') {
           evt.preventDefault();
           highlightInterval(minRt, maxRt);

@@ -876,3 +876,140 @@ test('R7-14: adjustViewport uses physical screen width on iOS and updates correc
     assert.ok(baseW > 0);
   }
 });
+
+test('R7-15: CiRCLE AP bonus applies to visualizer rating, table, segments, recommended levels, and multiplier table', () => {
+  const {getRating} = loadModule('common/rating-functions.js');
+  const {calcRecommendedLevels, getRankDefinitions} = loadModule('common/rank-functions.js');
+  const {RatingTable} = loadModule('rating-visualizer/RatingTable.js');
+  const {LvRankRatingSegment} = loadModule('rating-visualizer/LvRankRatingSegment.js');
+  const {MultiplierTable} = loadModule('rating-visualizer/MultiplierTable.js');
+  const {LangContext} = loadModule('common/lang-react.js');
+
+  assert.equal(Math.floor(getRating(14.9, 100.5, 24)), 335);
+  assert.equal(Math.floor(getRating(14.9, 100.5, 25)), 336);
+  assert.equal(Math.floor(getRating(14.9, 100.5)), 335);
+
+  const ranks = getRankDefinitions();
+  const recsCircle = calcRecommendedLevels(336, ranks, 25);
+  assert.ok(
+    recsCircle['SSS+'].some((r) => r.lv === 14.9 && r.minAchv === 100.5 && r.rating === 336),
+    JSON.stringify(recsCircle['SSS+']),
+  );
+  const recsOld = calcRecommendedLevels(336, ranks, 24);
+  assert.equal(recsOld['SSS+'].some((r) => r.lv === 14.9), false);
+
+  const tableOld = renderToStaticMarkup(
+    React.createElement(RatingTable, {
+      displayValue: 'MAX',
+      levels: [{title: '14.9', minLv: 14.9, maxLv: 14.9}],
+      ranks: [{title: 'SSS+', minAchv: 100.5, factor: 0.224}],
+      gameVer: 24,
+    }),
+  );
+  const tableCircle = renderToStaticMarkup(
+    React.createElement(RatingTable, {
+      displayValue: 'MAX',
+      levels: [{title: '14.9', minLv: 14.9, maxLv: 14.9}],
+      ranks: [{title: 'SSS+', minAchv: 100.5, factor: 0.224}],
+      gameVer: 25,
+    }),
+  );
+  assert.ok(tableOld.includes('>335<'), tableOld);
+  assert.ok(tableCircle.includes('>336<'), tableCircle);
+
+  const segHarness = createComponentHarness(LvRankRatingSegment);
+  const segOld = segHarness.render({
+    gameVer: 24,
+    minAchv: 100.5,
+    maxAchv: 100.5,
+    minLv: 14.9,
+    maxLv: 14.9,
+    minFactor: 0.224,
+    maxFactor: 0.224,
+    heightUnit: 2,
+    title: 'SSS+',
+    highlightInterval: () => {},
+  });
+  assert.equal(segOld.props.title, '335');
+  const segCircle = segHarness.render({
+    gameVer: 25,
+    minAchv: 100.5,
+    maxAchv: 100.5,
+    minLv: 14.9,
+    maxLv: 14.9,
+    minFactor: 0.224,
+    maxFactor: 0.224,
+    heightUnit: 2,
+    title: 'SSS+',
+    highlightInterval: () => {},
+  });
+  assert.equal(segCircle.props.title, '335 - 336');
+  segHarness.unmount();
+
+  const multHarness = createComponentHarness(MultiplierTable, new Map([[LangContext, 'en-US']]));
+  let tree = multHarness.render({gameVer: 25});
+  let levelInput = findElements(tree, (n) => n.type === 'input' && n.props.name === 'level')[0];
+  let achvInput = findElements(tree, (n) => n.type === 'input' && n.props.name === 'achv')[0];
+  assert.equal(levelInput.props.value, '13');
+  assert.equal(achvInput.props.value, '100');
+  levelInput.props.onChange({currentTarget: {value: '13'}});
+  achvInput.props.onChange({currentTarget: {value: '100.5'}});
+  tree = multHarness.render({gameVer: 25});
+  levelInput = findElements(tree, (n) => n.type === 'input' && n.props.name === 'level')[0];
+  achvInput = findElements(tree, (n) => n.type === 'input' && n.props.name === 'achv')[0];
+  const calcTable = findElements(tree, (n) => n.type === 'table' && n.props.className === 'calculatorTable')[0];
+  const ratingCell = findElements(calcTable, (n) => n.type === 'td')[2].props.children;
+  assert.equal(ratingCell, 293);
+  levelInput.props.onChange({currentTarget: {value: '12abc'}});
+  tree = multHarness.render({gameVer: 25});
+  levelInput = findElements(tree, (n) => n.type === 'input' && n.props.name === 'level')[0];
+  assert.equal(levelInput.props.value, '12abc');
+  const calcTable2 = findElements(tree, (n) => n.type === 'table' && n.props.className === 'calculatorTable')[0];
+  assert.equal(findElements(calcTable2, (n) => n.type === 'td')[2].props.children, 0);
+  multHarness.unmount();
+});
+
+test('R7-16: hidden collapsible content and chart axis/lines keyboard controls are accessible', () => {
+  const {CollapsibleContainer} = loadModule('rating-calculator/components/CollapsibleContainer.js');
+  const {RatingAxis} = loadModule('rating-visualizer/RatingAxis.js');
+  const {IntervalLines} = loadModule('rating-visualizer/IntervalLines.js');
+  const {rootComponentSource} = {
+    rootComponentSource: fs.readFileSync(
+      path.join(repoRoot, 'src', 'rating-calculator', 'components', 'RootComponent.tsx'),
+      'utf8',
+    ),
+  };
+  assert.ok(rootComponentSource.includes('input[name="showLvInput"]'));
+  assert.ok(rootComponentSource.includes('setLvOverrides([])'));
+
+  const hiddenHtml = renderToStaticMarkup(
+    React.createElement(CollapsibleContainer, {hidden: true}, 'content'),
+  );
+  assert.match(hiddenHtml, /\bhidden=""/, hiddenHtml);
+  const shownHtml = renderToStaticMarkup(
+    React.createElement(CollapsibleContainer, {hidden: false}, 'content'),
+  );
+  assert.equal(/\bhidden=""/.test(shownHtml), false, shownHtml);
+
+  for (const Component of [RatingAxis, IntervalLines]) {
+    const harness = createComponentHarness(Component);
+    let clicks = 0;
+    const props =
+      Component === RatingAxis
+        ? {maxRating: 300, containerHeight: 300, heightUnit: 2, step: 5, onClick: () => clicks++}
+        : {interval: [280, 290], heightUnit: 2, onClick: () => clicks++};
+    const tree = harness.render(props);
+    assert.equal(tree.props.role, 'button');
+    assert.equal(tree.props.tabIndex, 0);
+    assert.equal(typeof tree.props.onKeyDown, 'function');
+    for (const mod of [{ctrlKey: true}, {altKey: true}, {metaKey: true}, {shiftKey: true}]) {
+      tree.props.onKeyDown({key: 'Enter', ...mod, preventDefault() {}});
+      tree.props.onKeyDown({key: ' ', ...mod, preventDefault() {}});
+    }
+    assert.equal(clicks, 0);
+    tree.props.onKeyDown({key: 'Enter', preventDefault() {}});
+    tree.props.onKeyDown({key: ' ', preventDefault() {}});
+    assert.equal(clicks, 2);
+    harness.unmount();
+  }
+});

@@ -1,3 +1,4 @@
+import {GameVersion} from './game-version';
 import {MAX_LEVEL, MIN_LEVEL} from './level-helper';
 import {roundFloat} from './number-helper';
 
@@ -83,9 +84,11 @@ export function getFinaleRankTitle(achievement: number) {
 /** Returns recommended levels by rank title */
 export function calcRecommendedLevels(
   rating: number,
-  ranks: RankDef[]
+  ranks: RankDef[],
+  gameVer?: GameVersion,
 ): Record<string, RecommendedLevel[]> {
   rating = Math.floor(rating);
+  const hasApBonus = gameVer != null && gameVer >= GameVersion.CiRCLE;
   const ranksLowToHigh = ranks.slice();
   ranksLowToHigh.sort((r1, r2) => {
     return r1.minAchv < r2.minAchv ? -1 : 1;
@@ -94,12 +97,14 @@ export function calcRecommendedLevels(
   for (let rankIdx = 0; rankIdx < ranksLowToHigh.length; rankIdx++) {
     const r = ranksLowToHigh[rankIdx];
     levelsByRank[r.title] = [];
-    if (rating <= 0) {
+    const isApCapable = hasApBonus && r.title === RANK_SSS_PLUS.title;
+    const effectiveRating = isApCapable ? rating - 1 : rating;
+    if (effectiveRating <= 0) {
       continue;
     }
     const levels = levelsByRank[r.title];
     let maxLv = Math.min(
-      Math.round(roundFloat(rating / r.factor / r.minAchv, 'ceil', 0.1) * 10) / 10,
+      Math.round(roundFloat(effectiveRating / r.factor / r.minAchv, 'ceil', 0.1) * 10) / 10,
       MAX_LEVEL
     );
     /* Show another 0.1 level. This is too verbose so disable it for now */
@@ -112,12 +117,18 @@ export function calcRecommendedLevels(
       rankIdx + 1 < ranksLowToHigh.length
         ? ranksLowToHigh[rankIdx + 1].minAchv - 0.0001
         : r.minAchv;
-    while (maxLv >= MIN_LEVEL && Math.floor(maxLv * r.factor * maxAchv) >= rating) {
-      const minAchv = Math.max(roundFloat(rating / r.factor / maxLv, 'ceil', 0.0001), r.minAchv);
+    while (
+      maxLv >= MIN_LEVEL &&
+      Math.floor(maxLv * r.factor * maxAchv) >= effectiveRating
+    ) {
+      const minAchv = Math.max(
+        roundFloat(effectiveRating / r.factor / maxLv, 'ceil', 0.0001),
+        r.minAchv,
+      );
       levels.push({
         lv: maxLv,
         minAchv,
-        rating: Math.floor(maxLv * r.factor * minAchv),
+        rating: Math.floor(maxLv * r.factor * minAchv) + (isApCapable ? 1 : 0),
       });
       maxLv = Math.round((maxLv - 0.1) * 10) / 10;
     }

@@ -25,7 +25,23 @@ export const RatingAxis = ({
     values.push(r);
   }
   return (
-    <div className="axisLabelContainer" style={containerStyle} onClick={onClick}>
+    <div
+      className="axisLabelContainer"
+      style={containerStyle}
+      role="button"
+      tabIndex={0}
+      aria-label="Clear highlighted rating interval"
+      onClick={onClick}
+      onKeyDown={(evt) => {
+        if (evt.ctrlKey || evt.altKey || evt.metaKey || evt.shiftKey) {
+          return;
+        }
+        if (evt.key === 'Enter' || evt.key === ' ') {
+          evt.preventDefault();
+          onClick();
+        }
+      }}
+    >
       {values.map((v) => (
         <AxisLabel key={v} value={v} heightUnit={heightUnit} />
       ))}

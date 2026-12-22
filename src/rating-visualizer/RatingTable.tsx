@@ -1,5 +1,6 @@
 import {memo} from 'react';
 
+import {GameVersion} from '../common/game-version';
 import {LevelDef} from '../common/level-helper';
 import {RankDef} from '../common/rank-functions';
 
@@ -13,9 +14,10 @@ interface Props {
   levels: ReadonlyArray<LevelDef>;
   ranks: ReadonlyArray<RankDef>;
   displayValue: DisplayValue;
+  gameVer?: GameVersion;
 }
 
-export const RatingTable = memo(({displayValue, levels, ranks}: Props) => {
+export const RatingTable = memo(({displayValue, levels, ranks, gameVer}: Props) => {
   return (
     <table className="lookupTable">
       <thead className="lookupTableHead">
@@ -39,10 +41,17 @@ export const RatingTable = memo(({displayValue, levels, ranks}: Props) => {
                     if (displayValue === DisplayValue.MIN) {
                       return <td key={idx}>{minRating}</td>;
                     }
-                    const maxRating =
+                    let maxRating =
                       r.maxAchv && r.maxFactor
                         ? Math.floor(lv.maxLv * r.maxAchv * r.maxFactor)
                         : Math.floor(lv.maxLv * maxAchv * r.factor);
+                    if (
+                      gameVer != null &&
+                      gameVer >= GameVersion.CiRCLE &&
+                      r.title === 'SSS+'
+                    ) {
+                      maxRating += 1;
+                    }
                     if (displayValue === DisplayValue.MAX) {
                       return <td key={idx}>{maxRating}</td>;
                     }

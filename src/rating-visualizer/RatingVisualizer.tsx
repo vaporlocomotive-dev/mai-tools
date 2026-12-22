@@ -1,5 +1,6 @@
 import {memo, useCallback, useEffect, useRef, useState} from 'react';
 
+import {GameVersion} from '../common/game-version';
 import {LevelDef} from '../common/level-helper';
 import {RankDef} from '../common/rank-functions';
 import {IntervalLines} from './IntervalLines';
@@ -15,12 +16,14 @@ interface Props {
   ranks: ReadonlyArray<RankDef>;
   onSetRange: (minLv: string, maxLv: string) => void;
   axisLabelStep: number;
+  gameVer?: GameVersion;
 }
 
 export const RatingVisualizer = memo(
   ({
     axisLabelStep,
     canZoomIn,
+    gameVer,
     onSetRange,
     heightUnit,
     levels,
@@ -91,6 +94,7 @@ export const RatingVisualizer = memo(
               <LvRatingContainer
                 key={i}
                 canZoomIn={canZoomIn}
+                gameVer={gameVer}
                 lvTitle={lv.title}
                 minLv={lv.minLv}
                 maxLv={lv.maxLv}

@@ -60,7 +60,7 @@ export const RootComponent = memo(() => {
     () => getLevelsInRange(minLv, maxLv, gameVer),
     [minLv, maxLv, gameVer],
   );
-  const maxRating = calculateMaxRating(levels[levels.length - 1].maxLv);
+  const maxRating = calculateMaxRating(levels[levels.length - 1].maxLv, gameVer);
   const canZoomIn = levels[0].minLv + 1 < levels[levels.length - 1].maxLv;
   const foundRankIdx = allRanks.findIndex((rank) => rank.title == minRank);
   const ranksEndIndex = foundRankIdx >= 0 ? foundRankIdx : allRanks.findIndex((r) => r.title === 'SS');
@@ -120,6 +120,7 @@ export const RootComponent = memo(() => {
         />
         <RatingVisualizer
           canZoomIn={canZoomIn}
+          gameVer={gameVer}
           heightUnit={heightUnit}
           maxRating={maxRating}
           levels={levels}
@@ -129,10 +130,10 @@ export const RootComponent = memo(() => {
           onSetRange={handleSetRange}
         />
         <div className="container">
-          <RatingTable ranks={ranks} levels={levels} displayValue={tableDisplay} />
+          <RatingTable ranks={ranks} levels={levels} displayValue={tableDisplay} gameVer={gameVer} />
           <RecommendedLevels gameVer={gameVer} />
           <hr className="sectionSep" />
-          <MultiplierTable />
+          <MultiplierTable gameVer={gameVer} />
           <footer className="footer">
             <hr className="sectionSep" />
             <LangSwitcher />
@@ -182,9 +183,10 @@ function getLevelsInRange(minLv: string, maxLv: string, gameVer: GameVersion): L
   return lvs;
 }
 
-function calculateMaxRating(maxLv: number) {
+function calculateMaxRating(maxLv: number, gameVer: GameVersion) {
   const maxRank = getRankDefinitions()[0];
-  return Math.floor(maxRank.minAchv * maxRank.factor * maxLv);
+  const base = Math.floor(maxRank.minAchv * maxRank.factor * maxLv);
+  return base + (gameVer >= GameVersion.CiRCLE ? 1 : 0);
 }
 
 function updateDocumentTitle(lang: Language) {

@@ -62,7 +62,7 @@ export const RecommendedLevels = ({gameVer}: {gameVer?: GameVersion}) => {
 
   const targetRatingPerSong = Math.ceil(targetRating / (NUM_TOP_NEW_CHARTS + NUM_TOP_OLD_CHARTS));
   const ranks = getRankDefinitions().slice(0, getRankIndexByAchievement(MIN_ACHIEVEMENT) + 1);
-  const recLvsByRank = calcRecommendedLevels(targetRatingPerSong, ranks);
+  const recLvsByRank = calcRecommendedLevels(targetRatingPerSong, ranks, gameVer);
   return (
     <div className="suggestLvByRating">
       <label className="targetRatingLabel">
