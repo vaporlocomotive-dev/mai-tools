@@ -92,10 +92,12 @@ export const DxAchievementCalculator = () => {
   const getUrlForCurrentInput = useCallback(() => {
     const params = new URLSearchParams({
       [QueryParam.Achievement]: finaleAchv.toString(),
-      [QueryParam.BreakScore]: (breakScore >= 0 ? breakScore : 0).toString(),
       [QueryParam.TotalScore]: totalScore.toString(),
       [QueryParam.BreakJudgement]: breakJudgements.join('-'),
     });
+    if (breakScore >= 0) {
+      params.set(QueryParam.BreakScore, breakScore.toString());
+    }
     appendCurrentLangParam(params);
     return '?' + params.toString();
   }, [finaleAchv, totalScore, breakScore, breakJudgements]);
@@ -310,7 +312,14 @@ function getInitialStateFromQueryParams(queryParams: URLSearchParams): InitialSt
   const rawAchv =
     queryParams.get(QueryParam.Achievement) || queryParams.get(QueryParam.AchievementOld) || '';
   const rawTotalScore = queryParams.get(QueryParam.TotalScore) || '';
-  const rawBreakScore = queryParams.get(QueryParam.BreakScore) || '';
+  const rawBreakScore = queryParams.get(QueryParam.BreakScore);
+  let initialBreakScoreInput = '';
+  let breakScore = -1;
+  if (rawBreakScore != null && rawBreakScore.trim() !== '') {
+    initialBreakScoreInput = rawBreakScore;
+    const parsed = parseInt(rawBreakScore, 10);
+    breakScore = Number.isFinite(parsed) && parsed >= 0 ? parsed : -1;
+  }
   const rawBreakJudgements = queryParams.get(QueryParam.BreakJudgement) || '';
   const breakJudgementTexts = rawBreakJudgements.split('-');
   // Fill missing judgements with '0' and trim extra judgements to ensure there are exactly 4 judgements.
@@ -326,8 +335,8 @@ function getInitialStateFromQueryParams(queryParams: URLSearchParams): InitialSt
     finaleAchv: parsePositiveFloat(rawAchv),
     initialTotalScoreInput: rawTotalScore,
     totalScore: parsePositiveInt(rawTotalScore),
-    initialBreakScoreInput: rawBreakScore,
-    breakScore: parsePositiveInt(rawBreakScore),
+    initialBreakScoreInput,
+    breakScore,
     initialBreakJudgementsInput: breakJudgementTexts,
     breakJudgements: breakJudgementNums,
   };

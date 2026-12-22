@@ -34,7 +34,7 @@ export function getMyDxScoreInfo(row: HTMLElement): {
   const dxScoreNodes = scoreBlocks[1].childNodes;
   const scoreText = Array.from(dxScoreNodes)
     .filter((node) => node.nodeType === 3)
-    .map((node) => (node as Text).wholeText ?? node.nodeValue ?? '')
+    .map((node) => node.nodeValue ?? node.textContent ?? '')
     .join(' ')
     .trim();
   const scoreSegments = scoreText

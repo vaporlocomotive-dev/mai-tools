@@ -11,6 +11,7 @@ const MessagesByLang = {
     sampleInputs: 'Sample inputs',
     totalNoteCount: 'TOTAL',
     resetLink: 'Reset',
+    inputLabel: 'Chart score input',
     description: (convertText: string, analyzeText: string) => `
 Method 1: automatic import
 1. Create a bookmarklet from the link below.
@@ -35,6 +36,7 @@ Method 2: manually paste score
     sampleInputs: '範例輸入',
     totalNoteCount: '總計',
     resetLink: '重新輸入',
+    inputLabel: '譜面成績輸入',
     description: (convertText: string, analyzeText: string) => `
 使用方式一：自動代入成績
 1. 把網頁下方的連結加入書籤
@@ -60,6 +62,7 @@ Method 2: manually paste score
     sampleInputs: '예시 입력',
     totalNoteCount: '합계',
     resetLink: '초기화',
+    inputLabel: '채보 점수 입력',
     description: (convertText: string, analyzeText: string) => `
 방법 1: 자동 불러오기
 1. 아래 링크를 북마크에 추가합니다.
@@ -101,11 +104,11 @@ export function performLocalization() {
   setText('resetLink', messages.resetLink);
   setText('description', messages.description(messages.convert, messages.analyze));
   const input = document.querySelector('.input') as HTMLTextAreaElement | null;
-  if (input && lang === Language.ko_KR) {
+  if (input) {
     if (typeof input.setAttribute === 'function') {
-      input.setAttribute('aria-label', '채보 점수 입력');
+      input.setAttribute('aria-label', messages.inputLabel);
     } else {
-      (input as HTMLTextAreaElement & {ariaLabel?: string}).ariaLabel = '채보 점수 입력';
+      (input as HTMLTextAreaElement & {ariaLabel?: string}).ariaLabel = messages.inputLabel;
     }
   }
 }

@@ -74,8 +74,14 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
       const reader = new FileReader();
       reader.onload = (event) => {
         const data = event.target?.result;
-        if (!data) return;
-        if (typeof data !== 'string') return;
+        if (typeof data !== 'string') {
+          setFileError(messages.fileReadError);
+          return;
+        }
+        if (data.trim().length === 0) {
+          setFileError(messages.invalidJson);
+          return;
+        }
 
         let parsed: unknown;
         try {
@@ -86,8 +92,8 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
           return;
         }
         const records = sanitizeChartRecords(parsed);
-        if (!records) {
-          console.error('ScoreInput error: file is not an array!');
+        if (!records || (Array.isArray(parsed) && parsed.length > 0 && records.length === 0)) {
+          console.error('ScoreInput error: invalid score record format!');
           setFileError(messages.invalidScoreFormat);
           return;
         }
@@ -149,7 +155,7 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
             {commonMessages.example}
           </a>
         </div>
-        <button className="selectFileBtn" onClick={loadFromFile}>
+        <button type="button" className="selectFileBtn" onClick={loadFromFile}>
           {messages.uploadFile}…
         </button>
       </div>

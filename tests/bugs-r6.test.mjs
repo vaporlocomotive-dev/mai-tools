@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -8,6 +9,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {
   createMockDocument,
   createMockStorage,
+  getCompiledDir,
   loadModule,
   MockElement,
   MockImageElement,
@@ -310,10 +312,74 @@ test('R6-02: DxAchievementCalculator resets stale results when inputs are cleare
         const parsed = new URL('https://example.com/' + shareLink.props.href);
         const bsParam = parsed.searchParams.get('bs');
         assert.notEqual(bsParam, '-1', `Share URL must never emit bs=-1: ${shareLink.props.href}`);
-        assert.ok(Number(bsParam) >= 0, `Share URL bs must be >= 0: ${shareLink.props.href}`);
+        if (c.label === 'breakScore') {
+          assert.equal(
+            bsParam,
+            null,
+            `Share URL must omit bs when breakScore is cleared: ${shareLink.props.href}`,
+          );
+          const roundTripDoc = createMockDocument([], {
+            origin: 'https://vaporlocomotive-dev.github.io',
+            pathname: '/mai-tools/dx-achievement/',
+            search: shareLink.props.href,
+          });
+          withDomGlobals({document: roundTripDoc}, () => {
+            const rtHarness = createComponentHarness(DxAchievementCalculator);
+            const rtTree = rtHarness.render();
+            const rtH3 = findElements(rtTree, (n) => n.type === 'h3')[0];
+            assert.equal(
+              rtH3.props.children,
+              'DX Achievement: ?',
+              `Re-mounting cleared breakScore share link must still render "?": ${shareLink.props.href}`,
+            );
+            rtHarness.unmount();
+          });
+        } else {
+          assert.ok(Number(bsParam) >= 0, `Share URL bs must be >= 0: ${shareLink.props.href}`);
+        }
 
         harness.unmount();
       });
+    });
+  }
+
+  // Fresh load (no query params) and omitted bs must render '?'
+  for (const search of ['', '?ts=10000&achv=90&bj=0-0-0-4']) {
+    const doc = createMockDocument([], {
+      origin: 'https://vaporlocomotive-dev.github.io',
+      pathname: '/mai-tools/dx-achievement/',
+      search,
+    });
+    withDomGlobals({document: doc}, () => {
+      const harness = createComponentHarness(DxAchievementCalculator);
+      const tree = harness.render();
+      const h3 = findElements(tree, (n) => n.type === 'h3')[0];
+      assert.equal(h3.props.children, 'DX Achievement: ?', `Expected "?" for ${search || '(empty)'}`);
+      harness.unmount();
+    });
+  }
+
+  // Explicit bs=0 with 4 break misses (bj=0-0-0-4) must compute a valid DX achievement
+  {
+    const doc = createMockDocument([], {
+      origin: 'https://vaporlocomotive-dev.github.io',
+      pathname: '/mai-tools/dx-achievement/',
+      search: '?ts=10000&achv=90&bs=0&bj=0-0-0-4',
+    });
+    withDomGlobals({document: doc}, () => {
+      const harness = createComponentHarness(DxAchievementCalculator);
+      const tree = harness.render();
+      const h3 = findElements(tree, (n) => n.type === 'h3')[0];
+      assert.ok(h3);
+      assert.equal(
+        h3.props.children.includes('?'),
+        false,
+        `Expected valid DX achievement for explicit bs=0 with bj=0-0-0-4, got: ${h3.props.children}`,
+      );
+      const shareLink = findElements(tree, (n) => n.type === 'a')[0];
+      const parsed = new URL('https://example.com/' + shareLink.props.href);
+      assert.equal(parsed.searchParams.get('bs'), '0');
+      harness.unmount();
     });
   }
 
@@ -432,9 +498,57 @@ test('R6-04: analyze-friend-rating-in-new-tab omits .analyzeSpan when [name=idx]
     removeEventListener() {},
   };
 
+  const makeFriendScoreDoc = (songName) =>
+    createMockDocument([
+      new MockElement('div', {className: 'main_wrapper t_c'}, [
+        new MockElement('div', {className: 'w_450 m_15 p_3 f_0'}, [
+          new MockElement('div', {className: 'music_lv_block'}, [new MockText('13')]),
+          new MockElement('div', {className: 'music_name_block'}, [new MockText(songName)]),
+          new MockElement('table', {}, [
+            new MockElement('tr', {}, [
+              new MockElement('td'),
+              new MockElement('td'),
+              new MockElement('td', {className: 'w_120 f_b'}, [new MockText('100.0000%')]),
+            ]),
+            new MockElement('tr', {}, [
+              new MockElement('td'),
+              new MockElement('td', {}, [
+                new MockImageElement({src: 'https://maimaidx.jp/img/music_icon_back.png'}),
+                new MockImageElement({src: 'https://maimaidx.jp/img/music_icon_back.png'}),
+              ]),
+            ]),
+          ]),
+        ]),
+      ]),
+    ]);
+
+  const masterDoc = makeFriendScoreDoc('PartialSong');
+  const emptyDoc = createMockDocument([new MockElement('div', {className: 'main_wrapper t_c'})]);
+  const posted = [];
+  const alerts = [];
+  const mockSource = {postMessage: (msg) => posted.push(msg)};
+
   await suppressConsole(['log', 'warn'], async () => {
     await withDomGlobals(
-      {document: doc, window: win, localStorage: storage, navigator: {language: 'ko-KR'}},
+      {
+        document: doc,
+        window: win,
+        localStorage: storage,
+        navigator: {language: 'ko-KR'},
+        alert: (msg) => alerts.push(msg),
+        fetch: async (url) => {
+          const urlStr = String(url);
+          if (urlStr.includes('diff=4')) {
+            throw new Error('ReMASTER unavailable');
+          }
+          return {ok: true, status: 200, text: async () => urlStr};
+        },
+        DOMParser: class {
+          parseFromString(url) {
+            return String(url).includes('diff=3') ? masterDoc : emptyDoc;
+          }
+        },
+      },
       async () => {
         loadModule('scripts/analyze-friend-rating-in-new-tab.js', {fresh: true});
         await new Promise((r) => setTimeout(r, 20));
@@ -448,6 +562,25 @@ test('R6-04: analyze-friend-rating-in-new-tab omits .analyzeSpan when [name=idx]
         assert.equal(links.length, 2);
         assert.equal(links[1].textContent, '플레이트');
         assert.ok(links[1].href.includes('friendIdx=98765'), links[1].href);
+
+        // Exercise fetchFriendRecords partial failure (diff=4 rejects, diff=3 resolves)
+        assert.equal(typeof win.ratingCalcMsgListener, 'function');
+        win.ratingCalcMsgListener({
+          origin: 'https://vaporlocomotive-dev.github.io',
+          source: mockSource,
+          data: {action: 'getFriendRecords', payload: '98765'},
+        });
+        await new Promise((r) => setTimeout(r, 40));
+
+        const scoreMsg = posted.find((m) => m.action === 'setPlayerScore');
+        assert.ok(scoreMsg, 'Expected partial setPlayerScore message when one difficulty fails');
+        assert.equal(scoreMsg.payload.length, 1);
+        assert.equal(scoreMsg.payload[0].songName, 'PartialSong');
+        assert.equal(alerts.length, 1, 'Expected alert error when a difficulty fails');
+        assert.equal(
+          alerts[0],
+          '점수를 불러오지 못했습니다. 친구를 즐겨찾기에 추가해 주세요.',
+        );
       },
     );
   });
@@ -663,6 +796,22 @@ test('R6-08: fixTimezone converts Japan wall-clock summer and winter dates accur
   const winter = fixTimezone(new Date(2026, 0, 15, 0, 30));
   assert.ok(winter instanceof Date);
   assert.equal(winter.getTime(), Date.UTC(2026, 0, 14, 15, 30));
+
+  // Verify across DST boundary in a fresh process with TZ=America/New_York
+  const dateUtilPath = path.join(getCompiledDir(), 'common', 'date-util.js');
+  const script = `
+    const assert = require('node:assert/strict');
+    const {fixTimezone} = require(${JSON.stringify(dateUtilPath)});
+    const summer = new Date(2026, 6, 1, 15, 0);
+    const winter = new Date(2026, 0, 15, 0, 30);
+    assert.notEqual(summer.getTimezoneOffset(), winter.getTimezoneOffset(), 'Expected DST offset change in America/New_York');
+    assert.equal(fixTimezone(summer).getTime(), Date.UTC(2026, 6, 1, 6, 0));
+    assert.equal(fixTimezone(winter).getTime(), Date.UTC(2026, 0, 14, 15, 30));
+  `;
+  execFileSync(process.execPath, ['-e', script], {
+    env: {...process.env, TZ: 'America/New_York'},
+    encoding: 'utf8',
+  });
 });
 
 // ============================================================================
@@ -792,7 +941,15 @@ test('R6-10: toggling Include All Perfect in New Charts syncs Old Charts immedia
     assert.equal(candGroups[0].props.includeAp, false);
     assert.equal(candGroups[1].props.includeAp, false);
 
-    // Mount CandidateChartRecords for New Charts with props forwarded from RatingOutput
+    // Render RatingCandidates via harness to verify it forwards includeAp and onToggleIncludeAp
+    const newCandHarness = createComponentHarness(
+      RatingCandidates,
+      new Map([[LangContext, 'en-US']]),
+    );
+    const oldCandHarness = createComponentHarness(
+      RatingCandidates,
+      new Map([[LangContext, 'en-US']]),
+    );
     const newRecordsHarness = createComponentHarness(
       CandidateChartRecords,
       new Map([[LangContext, 'en-US']]),
@@ -802,13 +959,13 @@ test('R6-10: toggling Include All Perfect in New Charts syncs Old Charts immedia
       new Map([[LangContext, 'en-US']]),
     );
 
-    const newTree = newRecordsHarness.render({
-      songDatabase: songDb,
-      ratingData,
-      isCurrentVersion: true,
-      includeAp: candGroups[0].props.includeAp,
-      onToggleIncludeAp: candGroups[0].props.onToggleIncludeAp,
-    });
+    const newCandTree = newCandHarness.render(candGroups[0].props);
+    const newRecordsEl = findElements(newCandTree, (n) => n.type === CandidateChartRecords)[0];
+    assert.ok(newRecordsEl);
+    assert.equal(newRecordsEl.props.includeAp, false);
+    assert.equal(newRecordsEl.props.onToggleIncludeAp, candGroups[0].props.onToggleIncludeAp);
+
+    const newTree = newRecordsHarness.render(newRecordsEl.props);
     const checkbox = findElements(newTree, (n) => n.type === 'input' && n.props.type === 'checkbox')[0];
     assert.ok(checkbox, 'Expected Include All Perfect checkbox for CiRCLE');
     assert.equal(checkbox.props.checked, false);
@@ -817,18 +974,19 @@ test('R6-10: toggling Include All Perfect in New Charts syncs Old Charts immedia
     checkbox.props.onChange({currentTarget: {checked: true}});
     assert.equal(storage.getItem(INCLUDE_AP_KEY), 'true');
 
-    // Re-render RatingOutput & Old Charts
+    // Re-render RatingOutput, RatingCandidates & Old Charts
     outputTree = outputHarness.render(outputProps);
     candGroups = findElements(outputTree, (n) => n.type === RatingCandidates);
     assert.equal(candGroups[0].props.includeAp, true);
     assert.equal(candGroups[1].props.includeAp, true);
 
-    const oldTree = oldRecordsHarness.render({
-      songDatabase: songDb,
-      ratingData,
-      includeAp: candGroups[1].props.includeAp,
-      onToggleIncludeAp: candGroups[1].props.onToggleIncludeAp,
-    });
+    const oldCandTree = oldCandHarness.render(candGroups[1].props);
+    const oldRecordsEl = findElements(oldCandTree, (n) => n.type === CandidateChartRecords)[0];
+    assert.ok(oldRecordsEl);
+    assert.equal(oldRecordsEl.props.includeAp, true);
+    assert.equal(oldRecordsEl.props.onToggleIncludeAp, candGroups[1].props.onToggleIncludeAp);
+
+    const oldTree = oldRecordsHarness.render(oldRecordsEl.props);
     const oldCheckbox = findElements(oldTree, (n) => n.type === 'input' && n.props.type === 'checkbox')[0];
     assert.equal(oldCheckbox.props.checked, true);
 
@@ -842,6 +1000,8 @@ test('R6-10: toggling Include All Perfect in New Charts syncs Old Charts immedia
 
     newRecordsHarness.unmount();
     oldRecordsHarness.unmount();
+    newCandHarness.unmount();
+    oldCandHarness.unmount();
     outputHarness.unmount();
   });
 });
@@ -913,10 +1073,22 @@ test('R6-11: ScoreInput shows localized role=alert errors for invalid JSON, non-
             const tree = harness.render({setPlayerScores});
             const btn = findElements(tree, (n) => n.type === 'button' && n.props.className === 'selectFileBtn')[0];
             assert.ok(btn);
+            assert.equal(btn.props.type, 'button', '.selectFileBtn must have type="button"');
             btn.props.onClick();
             assert.ok(fileInput && lastReader);
             return lastReader;
           };
+
+          // Empty / whitespace file
+          for (const emptyContent of ['', '   \n\t ']) {
+            const r = triggerUpload();
+            r.onload({target: {result: emptyContent}});
+            const t = harness.render({setPlayerScores});
+            const a = findElements(t, (n) => n.props && n.props.role === 'alert')[0];
+            assert.ok(a, `${loc.lang}: empty/whitespace file must trigger alert`);
+            assert.equal(a.props.children, loc.invalidJson);
+            assert.equal(received.length, 0);
+          }
 
           // Invalid JSON
           let reader = triggerUpload();
@@ -935,6 +1107,17 @@ test('R6-11: ScoreInput shows localized role=alert errors for invalid JSON, non-
           assert.ok(alertEl);
           assert.equal(alertEl.props.children, loc.invalidFormat);
           assert.equal(received.length, 0);
+
+          // Malformed non-empty arrays [1, 2] and [{}]
+          for (const badArray of ['[1, 2]', '[{}]']) {
+            reader = triggerUpload();
+            reader.onload({target: {result: badArray}});
+            tree = harness.render({setPlayerScores});
+            alertEl = findElements(tree, (n) => n.props && n.props.role === 'alert')[0];
+            assert.ok(alertEl, `${loc.lang}: ${badArray} must trigger invalidScoreFormat alert`);
+            assert.equal(alertEl.props.children, loc.invalidFormat);
+            assert.equal(received.length, 0);
+          }
 
           // reader.onerror
           reader = triggerUpload();
@@ -1256,4 +1439,57 @@ test('R6-14: all public HTML files set <html lang>, avoid module main.bundle.js 
     /<textarea\s+[^>]*aria-label="[^"]+"/i,
     'public/chart-info/index.html textarea must have a non-empty aria-label',
   );
+});
+
+// ============================================================================
+// 15. chart-info styles & localized aria-label
+// ============================================================================
+
+test('R6-15: chart-info preserves line breaks on #description and localizes .input aria-label for all 3 locales', () => {
+  const css = fs.readFileSync(path.join(repoRoot, 'src', 'chart-info', 'styles.css'), 'utf8');
+  assert.match(
+    css,
+    /#description\s*\{[^}]*white-space\s*:\s*pre-line\s*;?/s,
+    'src/chart-info/styles.css must set white-space: pre-line on #description',
+  );
+
+  const {performLocalization} = loadModule('chart-info/localizePage.js');
+  const locales = [
+    {hl: 'en-US', expected: 'Chart score input'},
+    {hl: 'zh-TW', expected: '譜面成績輸入'},
+    {hl: 'ko-KR', expected: '채보 점수 입력'},
+  ];
+  for (const {hl, expected} of locales) {
+    const textarea = new MockElement('textarea', {className: 'input'});
+    const attrs = new Map();
+    textarea.setAttribute = (k, v) => attrs.set(k, v);
+    const doc = createMockDocument(
+      [
+        new MockElement('div', {id: 'inputContainer'}, [
+          textarea,
+          new MockElement('button', {id: 'analyze'}),
+          new MockElement('button', {id: 'convert'}),
+          new MockElement('a', {id: 'sampleInputs'}),
+        ]),
+        new MockElement('span', {id: 'chartInfoHeading'}),
+        new MockElement('h3', {id: 'howtoHeading'}),
+        new MockElement('div', {id: 'description'}),
+        new MockElement('a', {id: 'bookmarklet'}),
+        new MockElement('th', {className: 'totalNoteCount'}),
+        new MockElement('a', {id: 'resetLink'}),
+      ],
+      {
+        origin: 'https://vaporlocomotive-dev.github.io',
+        pathname: '/mai-tools/chart-info/',
+        search: `?hl=${hl}`,
+      },
+    );
+    withDomGlobals(
+      {document: doc, localStorage: createMockStorage(), navigator: {language: hl}},
+      () => {
+        performLocalization();
+      },
+    );
+    assert.equal(attrs.get('aria-label'), expected, `${hl}: expected localized aria-label`);
+  }
 });

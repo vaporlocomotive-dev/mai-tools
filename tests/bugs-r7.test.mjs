@@ -223,12 +223,14 @@ test('R7-02: validateGameVersion rejects non-integers while difficulty mapping r
 test('R7-03: DX score parser tolerates trailing whitespace text nodes and net-helpers guards missing containers', () => {
   const {getMyDxScoreInfo} = loadModule('common/fetch-self-score.js');
   withDomGlobals({}, () => {
+    const t1 = new MockText('9,696 / 10,000');
+    const t2 = new MockText('   ');
+    // Spec-accurate DOM Text.wholeText spans all logically adjacent Text nodes
+    t1.wholeText = '9,696 / 10,000   ';
+    t2.wholeText = '9,696 / 10,000   ';
     const row = new MockElement('div', {}, [
       new MockElement('div', {className: 'music_score_block'}, [new MockText('100.0000%')]),
-      new MockElement('div', {className: 'music_score_block'}, [
-        new MockText('9,696 / 10,000'),
-        new MockText('   '),
-      ]),
+      new MockElement('div', {className: 'music_score_block'}, [t1, t2]),
     ]);
     const info = getMyDxScoreInfo(row);
     assert.equal(info.player, 9696);
@@ -531,9 +533,13 @@ test('R7-07: rating calculator rejects malformed share query params and ShareRat
     });
     return output;
   }
-  const validOut = await mountWithSearch('?gameVersion=25&si=abcd&ct=1&df=3&ac=100.5&dt=1e12');
+  const validOut = await mountWithSearch('?gameVersion=25&si=abcd&ct=1&df=3&ac=100.5&dt=1700000000000');
   assert.ok(validOut, 'Valid query params should render rating output');
-  assert.equal(Number.isNaN(validOut.props.ratingData.date.getTime()), false);
+  assert.equal(validOut.props.ratingData.date.getTime(), 1700000000000);
+  const sciDtOut = await mountWithSearch('?gameVersion=25&si=abcd&ct=1&df=3&ac=100.5&dt=1e12');
+  assert.ok(sciDtOut, 'Scientific-notation dt should fall back gracefully');
+  assert.equal(Number.isNaN(sciDtOut.props.ratingData.date.getTime()), false);
+  assert.notEqual(sciDtOut.props.ratingData.date.getTime(), 1e12);
   for (const bad of [
     '?gameVersion=25&si=abcd&ct=-1&df=3&ac=100.5',
     '?gameVersion=25&si=abcd&ct=8&df=3&ac=100.5',
