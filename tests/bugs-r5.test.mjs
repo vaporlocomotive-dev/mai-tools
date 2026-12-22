@@ -194,6 +194,7 @@ test('R5-01: webpack.config.js uses MinimizerPlugin.terserMinify and build bundl
     'Must use MinimizerPlugin.terserMinify instead of webpack built-in jsMinify',
   );
 
+  const requireBuild = process.env.MAI_TOOLS_REQUIRE_BUILD === '1';
   const apps = [
     'index-page',
     'dx-achievement',
@@ -204,7 +205,12 @@ test('R5-01: webpack.config.js uses MinimizerPlugin.terserMinify and build bundl
   ];
   for (const app of apps) {
     const bundlePath = path.join(repoRoot, 'build', app, 'main.bundle.js');
-    if (!fs.existsSync(bundlePath)) continue;
+    if (!fs.existsSync(bundlePath)) {
+      if (requireBuild) {
+        assert.ok(fs.existsSync(bundlePath), `Missing required build bundle: ${bundlePath}`);
+      }
+      continue;
+    }
     const bundle = fs.readFileSync(bundlePath, 'utf8');
     const match = bundle.match(/case 3:[^}]*?case 0:([\s\S]{0,220}?)case 2:/);
     assert.ok(match, `Bundle ${app}/main.bundle.js missing React 19 processUpdateQueue switch`);
@@ -217,13 +223,17 @@ test('R5-01: webpack.config.js uses MinimizerPlugin.terserMinify and build bundl
   for (const file of ['install-mai-tools.user.js', 'install-mai-tools.meta.js']) {
     const builtPath = path.join(repoRoot, 'build', file);
     const rootPath = path.join(repoRoot, file);
-    if (fs.existsSync(builtPath)) {
-      assert.equal(
-        fs.readFileSync(builtPath, 'utf8'),
-        fs.readFileSync(rootPath, 'utf8'),
-        `build/${file} must match root ${file} verbatim`,
-      );
+    if (!fs.existsSync(builtPath)) {
+      if (requireBuild) {
+        assert.ok(fs.existsSync(builtPath), `Missing required build artifact: ${builtPath}`);
+      }
+      continue;
     }
+    assert.equal(
+      fs.readFileSync(builtPath, 'utf8'),
+      fs.readFileSync(rootPath, 'utf8'),
+      `build/${file} must match root ${file} verbatim`,
+    );
   }
 });
 

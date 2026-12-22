@@ -24,14 +24,16 @@ const MessagesByLang = {
 };
 
 export const InternalLvInput = () => {
-  const savedValue = loadUserPreference(UserPreference.InternalLvOverride) || '';
+  const [savedValue] = useState(
+    () => loadUserPreference(UserPreference.InternalLvOverride) || '',
+  );
   const [showTextarea, setShowTextarea] = useState(savedValue.length > 0);
 
   const handleShowTextarea = useCallback(
     (evt: React.SyntheticEvent<HTMLInputElement>) => {
       setShowTextarea(evt.currentTarget.checked);
     },
-    [showTextarea]
+    []
   );
 
   const lang = useLanguage();

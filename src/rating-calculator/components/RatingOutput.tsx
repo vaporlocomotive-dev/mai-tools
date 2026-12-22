@@ -8,6 +8,7 @@ import {Language} from '../../common/lang';
 import {useLanguage} from '../../common/lang-react';
 import {calculateFullRating} from '../../common/rating-functions';
 import {BasicSongProps, SongDatabase, SongProperties} from '../../common/song-props';
+import {loadUserPreference, saveUserPreference, UserPreference} from '../../common/user-preference';
 import {NUM_TOP_NEW_CHARTS, NUM_TOP_OLD_CHARTS} from '../rating-analyzer';
 import {RatingData} from '../types';
 import {RatingCandidates} from './RatingCandidates';
@@ -74,9 +75,17 @@ export const RatingOutput = ({
   }, [songDatabase, allSongs, gameVer, gameRegion]);
 
   const [compactMode, setCompactMode] = useState(false);
+  const [includeAp, setIncludeAp] = useState(
+    () => loadUserPreference(UserPreference.IncludeAllPerfect) === 'true',
+  );
 
   const toggleCompactMode = useCallback((evt: SyntheticEvent<HTMLInputElement>) => {
     setCompactMode(evt.currentTarget.checked);
+  }, []);
+
+  const onToggleIncludeAp = useCallback((next: boolean) => {
+    saveUserPreference(UserPreference.IncludeAllPerfect, String(next));
+    setIncludeAp(next);
   }, []);
 
   const {newTopChartsCount, oldTopChartsCount} = ratingData;
@@ -157,11 +166,15 @@ export const RatingOutput = ({
             isCurrentVersion
             songList={state.newSongs}
             ratingData={ratingData}
+            includeAp={includeAp}
+            onToggleIncludeAp={onToggleIncludeAp}
           />
           <RatingCandidates
             songDatabase={songDatabase}
             songList={state.oldSongs}
             ratingData={ratingData}
+            includeAp={includeAp}
+            onToggleIncludeAp={onToggleIncludeAp}
           />
         </div>
       )}

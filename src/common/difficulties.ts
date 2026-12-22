@@ -18,7 +18,7 @@ const DIFFICULTY_TEXT = ['BASIC', 'ADVANCED', 'EXPERT', 'MASTER', 'Re:MASTER', '
 const DIFFICULTY_SHORT_TEXT = ['BAS', 'ADV', 'EXP', 'MAS', 'ReM', 'UTG'];
 
 export function getDifficultyName(diff: Difficulty): string {
-  return DIFFICULTY_TEXT[diff];
+  return DIFFICULTY_TEXT[diff] ?? '';
 }
 
 export function getDifficultyNameForDxRatingNet(d: Difficulty): string {

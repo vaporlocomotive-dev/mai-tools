@@ -186,8 +186,8 @@ type FriendInfo = {
         };
         if (idx) {
           friends_cache.set(idx, info);
+          insertAnalyzeButton(gameVer, info, elem);
         }
-        insertAnalyzeButton(gameVer, info, elem);
       });
     }
     if (window.ratingCalcMsgListener) {

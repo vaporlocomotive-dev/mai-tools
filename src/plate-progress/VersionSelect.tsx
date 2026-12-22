@@ -1,4 +1,12 @@
 import {GameVersion, getVersionName, LATEST_VERSION} from '../common/game-version';
+import {Language} from '../common/lang';
+import {useLanguage} from '../common/lang-react';
+
+const AriaLabelByLang: Record<Language, string> = {
+  [Language.en_US]: 'Game Version',
+  [Language.zh_TW]: '遊戲版本',
+  [Language.ko_KR]: '게임 버전',
+};
 
 const VERSIONS = (function () {
   let a = ['0-1'];
@@ -18,8 +26,10 @@ interface Props {
 }
 
 export function VersionSelect(props: Props) {
+  const lang = useLanguage();
+  const ariaLabel = AriaLabelByLang[lang] || AriaLabelByLang[Language.en_US];
   return (
-    <select onChange={props.onChange} value={props.version}>
+    <select name="version" aria-label={ariaLabel} onChange={props.onChange} value={props.version}>
       {VERSIONS.map((ver, idx) => {
         const label = ver
           .split('-')

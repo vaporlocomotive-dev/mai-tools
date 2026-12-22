@@ -27,9 +27,18 @@ interface Props {
   ratingData: RatingData;
   isCurrentVersion?: boolean;
   songList?: ReadonlyArray<SongProperties>;
+  includeAp?: boolean;
+  onToggleIncludeAp?: (includeAp: boolean) => void;
 }
 
-export const RatingCandidates = ({songDatabase, ratingData, songList, isCurrentVersion}: Props) => {
+export const RatingCandidates = ({
+  songDatabase,
+  ratingData,
+  songList,
+  isCurrentVersion,
+  includeAp,
+  onToggleIncludeAp,
+}: Props) => {
   const [hideCandidates, setHideCandidates] = useState(false);
 
   const toggleCandidateChartsDisplay = useCallback(() => {
@@ -54,6 +63,8 @@ export const RatingCandidates = ({songDatabase, ratingData, songList, isCurrentV
         hidden={hideCandidates}
         isCurrentVersion={isCurrentVersion}
         songList={songList}
+        includeAp={includeAp}
+        onToggleIncludeAp={onToggleIncludeAp}
       />
     </div>
   );

@@ -1,13 +1,15 @@
 import {BREAK_BASE_SCORE_MULTIPLIER, BREAK_BONUS_MULTIPLIER} from '../classic-layout/constants';
 import {BreakScore, BreakScoreMap} from '../classic-layout/types';
 
+const MAX_TOTAL_BREAK_COUNT = 200;
+
 function backtrace(
   judgements: ReadonlyArray<number>,
   score: number,
   dist: BreakScoreMap,
   validDists: BreakScoreMap[]
 ): boolean {
-  if (score < 0) return;
+  if (score < 0) return false;
   let possibleValues: BreakScore[] = [];
   switch (judgements.length) {
     case 0:
@@ -15,7 +17,7 @@ function backtrace(
         validDists.push(new Map(dist));
         return true;
       }
-      return;
+      return false;
     case 1: // perfect
       possibleValues = [2600, 2550, 2500];
       break;
@@ -33,9 +35,6 @@ function backtrace(
   }
   const isPerfect = judgements.length === 1;
   const noteCount = judgements[judgements.length - 1];
-  if (dist.get(2000) && dist.get(1250)) {
-    console.log(noteCount, score);
-  }
   if (isPerfect) {
     for (let i = noteCount; i >= 0; i--) {
       const remainingScore = score - possibleValues[0] * i;
@@ -102,6 +101,7 @@ function backtrace(
   } else {
     console.error('Unreachable');
   }
+  return false;
 }
 
 export function calculateDxAchvFromFinaleResult(
@@ -112,11 +112,16 @@ export function calculateDxAchvFromFinaleResult(
 ): Map<string, BreakScoreMap> {
   const totalBreakCount = breakJudgements.reduce((a, b) => a + b, 0);
   if (
+    !Number.isFinite(achv) ||
+    !Number.isFinite(totalScore) ||
+    !Number.isFinite(breakScore) ||
+    !breakJudgements.every((c) => Number.isInteger(c) && c >= 0) ||
     achv <= 0 ||
     totalScore <= 0 ||
     breakScore < 0 ||
     breakScore > totalScore ||
-    totalBreakCount <= 0
+    totalBreakCount <= 0 ||
+    totalBreakCount > MAX_TOTAL_BREAK_COUNT
   ) {
     return new Map();
   }
@@ -148,6 +153,5 @@ export function calculateDxAchvFromFinaleResult(
     const achvText = (Math.floor(achv * 10000 + 1e-9) / 10000).toFixed(4);
     possibleDxAchvs.set(achvText, dist);
   }
-  console.log(possibleDxAchvs);
   return possibleDxAchvs;
 }

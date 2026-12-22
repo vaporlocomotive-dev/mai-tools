@@ -46,10 +46,9 @@ interface Props {
 
 export const ChartRecordHeadRow = memo(({columns, sortBy}: Props) => {
   const lang = useLanguage();
-  const handleClick = sortBy && ((col: ColumnType) => sortBy(col));
   const renderCell = useCallback((col: ColumnType) => getColumnTitle(lang, col), [lang]);
 
   return (
-    <ChartRecordRow columns={columns} onClickCell={handleClick} isHeading renderCell={renderCell} />
+    <ChartRecordRow columns={columns} onClickCell={sortBy} isHeading renderCell={renderCell} />
   );
 });

@@ -36,6 +36,8 @@ export function PlateProgressTableCell(props: Props) {
       ? {
           onClick: handleClick,
           onKeyDown: handleKeyDown,
+          role: 'button',
+          'aria-pressed': Boolean(props.selected),
           tabIndex: 0,
         }
       : {};

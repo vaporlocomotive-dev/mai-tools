@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {formatDate} from '../../common/date-util';
-import {getDifficultyName} from '../../common/difficulties';
+import {Difficulty, getDifficultyName} from '../../common/difficulties';
 import {QueryParam} from '../../common/query-params';
 import {
   createSafeImageObjectUrl,
@@ -57,7 +57,10 @@ function parseQueryParams(qp: URLSearchParams, dft = defaultPlayRecord): PlayRec
   const noteDetails = getQueryParam(qp, QueryParam.NoteDetails, dft.noteDetails);
   const syncStatus = getQueryParam(qp, QueryParam.SyncStatus);
   // TODO: handling NaN for parseInt
-  const difficulty = getDifficultyName(parseInt(rawDifficulty));
+  const parsedDifficulty = rawDifficulty != null ? parseInt(rawDifficulty, 10) : NaN;
+  const difficulty = Number.isInteger(parsedDifficulty)
+    ? getDifficultyName(parsedDifficulty as Difficulty) || undefined
+    : undefined;
   const parsedDate = parseInt(date, 10);
   const validDate =
     Number.isFinite(parsedDate) && !isNaN(new Date(parsedDate).getTime())
@@ -96,6 +99,7 @@ interface PlayRecord {
 
 export const RootComponent = () => {
   const referrerRef = useRef<string | null>(getTrustedMaimaiNetOrigin(document.referrer));
+  const objectUrlsRef = useRef<Set<string>>(new Set());
   const [rankImg, setRankImg] = useState(new Map<string, string>());
   const [songImg, setSongImg] = useState<string>();
   const [apFcImg, setApFcImg] = useState<string>();
@@ -115,6 +119,13 @@ export const RootComponent = () => {
       return {playRecord: parseQueryParams(new URLSearchParams()), showError: true};
     }
   }, [location.search]);
+
+  useEffect(() => {
+    return () => {
+      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrlsRef.current.clear();
+    };
+  }, []);
 
   useEffect(() => {
     document.title = playRecord.songTitle + ' - maimai classic score layout';
@@ -152,9 +163,11 @@ export const RootComponent = () => {
       case 'apFcImage': {
         const url = createSafeImageObjectUrl(evt.data.img);
         if (url) {
+          objectUrlsRef.current.add(url);
           setApFcImg((prev) => {
             if (prev) {
               URL.revokeObjectURL(prev);
+              objectUrlsRef.current.delete(prev);
             }
             return url;
           });
@@ -164,9 +177,11 @@ export const RootComponent = () => {
       case 'syncImage': {
         const url = createSafeImageObjectUrl(evt.data.img);
         if (url) {
+          objectUrlsRef.current.add(url);
           setSyncImg((prev) => {
             if (prev) {
               URL.revokeObjectURL(prev);
+              objectUrlsRef.current.delete(prev);
             }
             return url;
           });
@@ -178,10 +193,12 @@ export const RootComponent = () => {
           const title = evt.data.title;
           const url = createSafeImageObjectUrl(evt.data.img);
           if (url) {
+            objectUrlsRef.current.add(url);
             setRankImg((prev) => {
               const existingUrl = prev.get(title);
               if (existingUrl) {
                 URL.revokeObjectURL(existingUrl);
+                objectUrlsRef.current.delete(existingUrl);
               }
               const map = new Map(prev);
               map.set(title, url);

@@ -29,6 +29,9 @@ export const ChartRecordCell = ({column, isHeading, onClickCell, children}: Prop
 
   const handleCellKeyDown = useCallback(
     (evt: KeyboardEvent) => {
+      if (evt.ctrlKey || evt.altKey || evt.metaKey || evt.shiftKey) {
+        return;
+      }
       if (evt.key === 'Enter' || evt.key === ' ') {
         evt.preventDefault();
         onClickCell?.(column);
@@ -41,6 +44,7 @@ export const ChartRecordCell = ({column, isHeading, onClickCell, children}: Prop
     SCORE_RECORD_CELL_BASE_CLASSNAME + ' ' + SCORE_RECORD_CELL_CLASSNAMES[column];
   const clickProps = onClickCell
     ? {
+        role: 'button',
         tabIndex: 0,
         onClick: handleCellClick,
         onKeyDown: handleCellKeyDown,

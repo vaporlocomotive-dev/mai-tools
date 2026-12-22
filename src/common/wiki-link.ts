@@ -13,6 +13,9 @@ export function getArcadeSongLink(title: string, chartType: ChartType, d: Diffic
   const query = new URLSearchParams();
   query.set('title', title);
   query.set('types', chartType === ChartType.DX ? 'dx' : 'std');
-  query.set('difficulties', getDifficultyName(d).replace(':', '').toLowerCase());
+  const diffName = getDifficultyName(d);
+  if (diffName) {
+    query.set('difficulties', diffName.replace(':', '').toLowerCase());
+  }
   return ARCADE_SONG_BASE_URL + query;
 }

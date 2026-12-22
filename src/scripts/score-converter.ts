@@ -129,12 +129,14 @@ declare global {
 
   function getSongImage(e: HTMLElement): string | null {
     const img = e.querySelector('img.music_img') as HTMLImageElement | null;
-    if (!img || img.width <= 0 || img.height <= 0) {
+    const width = img ? img.naturalWidth || img.width : 0;
+    const height = img ? img.naturalHeight || img.height : 0;
+    if (!img || width <= 0 || height <= 0) {
       return null;
     }
     const canvas = d.createElement('canvas');
-    canvas.width = img.width;
-    canvas.height = img.height;
+    canvas.width = width;
+    canvas.height = height;
     const context = canvas.getContext('2d');
     if (!context) {
       return null;

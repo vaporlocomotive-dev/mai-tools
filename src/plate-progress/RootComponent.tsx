@@ -90,7 +90,6 @@ export const RootComponent = () => {
         return;
       }
       referrerRef.current = evt.origin;
-      console.log(evt.origin, evt.data);
       switch (evt.data.action) {
         case 'showProgress':
           if (typeof evt.data.payload === 'string') {

@@ -12,16 +12,24 @@ export class MaiToolsApi {
     );
     const output: SongProperties[] = [];
     ['standard', 'dx'].forEach((chartType, index) => {
-      if (!data[chartType]) {
+      const chartLevels = data[chartType];
+      if (
+        !chartLevels ||
+        typeof chartLevels !== 'object' ||
+        Array.isArray(chartLevels)
+      ) {
         return;
       }
-      for (const name of Object.keys(data[chartType])) {
+      for (const name of Object.keys(chartLevels)) {
+        if (!Array.isArray(chartLevels[name])) {
+          continue;
+        }
         output.push({
           name,
           genre: getGenreFromNickname(name),
           dx: index,
           debut: gameVer,
-          lv: data[chartType][name],
+          lv: chartLevels[name],
         });
       }
     });
@@ -34,13 +42,16 @@ export class MaiToolsApi {
     const data = await fetchJson(`${this.maiToolsBaseUrl}/data/song-info/${region}.json`);
     return ['standard', 'dx'].flatMap((chartType, index) => {
       const songsByVer: Record<string, string[]> = data[chartType];
-      if (!songsByVer) {
+      if (!songsByVer || typeof songsByVer !== 'object' || Array.isArray(songsByVer)) {
         return [];
       }
       const icosByVer: Record<string, string[]> = data[chartType + 'Ico'] || {};
       return Object.keys(songsByVer).flatMap((version) => {
         const songList = songsByVer[version];
-        const icoList = icosByVer[version] || [];
+        if (!Array.isArray(songList)) {
+          return [];
+        }
+        const icoList = Array.isArray(icosByVer[version]) ? icosByVer[version] : [];
         const versionInt = parseInt(version);
         return songList.map((name, i) => {
           const song: Pick<SongProperties, 'name' | 'dx' | 'debut' | 'ico'> = {

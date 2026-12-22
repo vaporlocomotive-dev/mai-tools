@@ -80,7 +80,7 @@ export class SongDatabase {
       console.warn(
         `Found existing song properties for ${key} ${song.dx}: ${JSON.stringify(map.get(key))}`
       );
-      console.warn(`Will ignore ${song}`);
+      console.warn(`Will ignore ${JSON.stringify(song)}`);
       return;
     }
     let storedSong = song;
@@ -190,7 +190,7 @@ export class SongDatabase {
   }
 
   toString(): string {
-    return String({dxMap: this.dxMap, standardMap: this.standardMap});
+    return `SongDatabase(gameVer=${this.gameVer}, region=${this.region}, dx=${this.dxMap.size}, std=${this.standardMap.size})`;
   }
 }
 

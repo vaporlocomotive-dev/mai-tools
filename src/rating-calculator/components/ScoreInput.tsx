@@ -15,6 +15,9 @@ const MessagesByLang = {
     scoreInputDescSuffix: ' to import scores.',
     importFromFile: 'Import from JSON file',
     uploadFile: 'Select file',
+    invalidJson: 'Invalid JSON file. Please select a valid JSON file.',
+    invalidScoreFormat: 'Invalid score data format. Expected a JSON array of records.',
+    fileReadError: 'Failed to read the selected file.',
   },
   [Language.zh_TW]: {
     scoreInputHeading: '玩家成績輸入',
@@ -23,6 +26,9 @@ const MessagesByLang = {
     scoreInputDescSuffix: ' 中的「分析自己 DX Rating」或「分析好友 DX Rating」帶入資料。',
     importFromFile: '匯入 JSON 檔案',
     uploadFile: '選取檔案',
+    invalidJson: 'JSON 檔案格式不正確，請選擇有效的 JSON 檔案。',
+    invalidScoreFormat: '成績資料格式不正確，應為紀錄陣列。',
+    fileReadError: '讀取檔案失敗。',
   },
   // TODO: update Korean translation
   [Language.ko_KR]: {
@@ -33,6 +39,9 @@ const MessagesByLang = {
       '의 "내 디럭스 레이팅 분석하기" 또는 "친구 디럭스 레이팅 분석하기"를 사용해서 채워주세요.',
     importFromFile: 'JSON 파일에서 가져오기',
     uploadFile: '파일 선택',
+    invalidJson: 'JSON 파일이 올바르지 않습니다. 올바른 JSON 파일을 선택해 주세요.',
+    invalidScoreFormat: '점수 데이터 형식이 올바르지 않습니다. 레코드 배열이어야 합니다.',
+    fileReadError: '파일을 읽지 못했습니다.',
   },
 };
 
@@ -45,8 +54,10 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
   const commonMessages = CommonMessages[lang];
   const messages = MessagesByLang[lang];
   const [showInput, setShowInput] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
   const handleRadioChange = useCallback((evt: SyntheticEvent<HTMLInputElement>) => {
     setShowInput(evt.currentTarget.value === '1');
+    setFileError(null);
   }, []);
 
   const loadFromFile = useCallback(() => {
@@ -71,20 +82,27 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
           parsed = JSON.parse(data);
         } catch {
           console.error('ScoreInput error: invalid JSON file!');
+          setFileError(messages.invalidJson);
           return;
         }
         const records = sanitizeChartRecords(parsed);
         if (!records) {
           console.error('ScoreInput error: file is not an array!');
+          setFileError(messages.invalidScoreFormat);
           return;
         }
 
+        setFileError(null);
         setPlayerScores(records);
+      };
+      reader.onerror = () => {
+        console.error('ScoreInput error: failed to read file!');
+        setFileError(messages.fileReadError);
       };
       reader.readAsText(file);
     };
     input.click();
-  }, [setPlayerScores]);
+  }, [setPlayerScores, messages]);
   return (
     <div className="w90">
       <h2 className="scoreInputHeading">{messages.scoreInputHeading}</h2>
@@ -119,6 +137,11 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
         </a>
         {messages.scoreInputDescSuffix}
       </div>
+      {fileError != null && (
+        <div className="error" role="alert">
+          {fileError}
+        </div>
+      )}
       <div className={showInput ? '' : 'hidden'}>
         <div>
           {messages.scoreInputHeading}:{' '}

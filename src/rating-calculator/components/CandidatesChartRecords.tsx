@@ -52,6 +52,8 @@ interface Props {
   isCurrentVersion?: boolean;
   songList?: ReadonlyArray<SongProperties>;
   hidden?: boolean;
+  includeAp?: boolean;
+  onToggleIncludeAp?: (includeAp: boolean) => void;
 }
 
 export const CandidateChartRecords = ({
@@ -60,6 +62,8 @@ export const CandidateChartRecords = ({
   ratingData,
   isCurrentVersion,
   songList,
+  includeAp: includeApProp,
+  onToggleIncludeAp,
 }: Props) => {
   const [showPlayed, setShowPlayed] = useState<boolean>(true);
   const [showAll, setShowAll] = useState<boolean>(false);
@@ -96,14 +100,22 @@ export const CandidateChartRecords = ({
 
   // Since CiRCLE, All Perfect adds one bonus point.
   const hasAllPerfectBonus = songDatabase.gameVer >= GameVersion.CiRCLE;
-  const [includeAp, setIncludeAp] = useState(
+  const [localIncludeAp, setLocalIncludeAp] = useState(
     () => loadUserPreference(UserPreference.IncludeAllPerfect) === 'true',
   );
-  const toggleIncludeAp = useCallback((evt: SyntheticEvent<HTMLInputElement>) => {
-    const includeAp = evt.currentTarget.checked;
-    saveUserPreference(UserPreference.IncludeAllPerfect, String(includeAp));
-    setIncludeAp(includeAp);
-  }, []);
+  const includeAp = includeApProp ?? localIncludeAp;
+  const toggleIncludeAp = useCallback(
+    (evt: SyntheticEvent<HTMLInputElement>) => {
+      const nextIncludeAp = evt.currentTarget.checked;
+      if (onToggleIncludeAp) {
+        onToggleIncludeAp(nextIncludeAp);
+      } else {
+        saveUserPreference(UserPreference.IncludeAllPerfect, String(nextIncludeAp));
+        setLocalIncludeAp(nextIncludeAp);
+      }
+    },
+    [onToggleIncludeAp],
+  );
 
   const candidates = useMemo(() => {
     const poolSize = isCurrentVersion

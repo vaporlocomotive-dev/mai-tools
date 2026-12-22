@@ -66,7 +66,6 @@ export function PlateProgress(props: Props) {
         }
         if (res.ok) {
           const info = await res.json();
-          console.log(info);
           const sanitized = sanitizeVersionInfo(info, region, latestVersion);
           if (sanitized) {
             setVersionInfo(sanitized);

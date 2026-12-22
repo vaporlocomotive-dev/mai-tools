@@ -17,7 +17,7 @@ export function getSongIdx(row: HTMLElement): string {
   if (!form.length) {
     return null;
   }
-  return (form[0].elements.namedItem('idx') as HTMLInputElement).value;
+  return (form[0].elements.namedItem('idx') as HTMLInputElement | null)?.value ?? null;
 }
 
 export function getSongNickname(name: string, genre?: string) {

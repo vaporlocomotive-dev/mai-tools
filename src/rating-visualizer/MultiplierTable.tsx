@@ -70,15 +70,11 @@ export const MultiplierTable = () => {
   const [achv, setAchv] = useState(100);
   const handleLevelChange = useCallback((evt: SyntheticEvent<HTMLInputElement>) => {
     const value = parseFloat(evt.currentTarget.value);
-    if (!isNaN(value)) {
-      setLevel(value);
-    }
+    setLevel(Number.isFinite(value) && value > 0 ? value : 0);
   }, []);
   const handleAchvChange = useCallback((evt: SyntheticEvent<HTMLInputElement>) => {
     const value = parseFloat(evt.currentTarget.value);
-    if (!isNaN(value)) {
-      setAchv(value);
-    }
+    setAchv(Number.isFinite(value) && value > 0 ? value : 0);
   }, []);
   const rating = getRating(level, achv);
 
@@ -96,10 +92,20 @@ export const MultiplierTable = () => {
         <tbody>
           <tr>
             <td>
-              <input name="level" onChange={handleLevelChange} defaultValue={level}></input>
+              <input
+                name="level"
+                aria-label={commonMessages.level}
+                onChange={handleLevelChange}
+                defaultValue={level}
+              ></input>
             </td>
             <td>
-              <input name="achv" onChange={handleAchvChange} defaultValue={achv}></input>
+              <input
+                name="achv"
+                aria-label={messages.achievement}
+                onChange={handleAchvChange}
+                defaultValue={achv}
+              ></input>
             </td>
             <td>{Math.floor(rating)}</td>
           </tr>
