@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import vm from 'node:vm';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
@@ -815,4 +816,63 @@ test('R7-13: score-sort keeps unknown sync/VS rows and tolerates Link genre fetc
   assert.ok(src.includes('(map.get(res) ?? map.get(null))?.push(row)'));
   assert.ok(src.includes('Failed to load genre for song idx'));
   assert.ok(src.includes('cache.songDb = songDb;'));
+});
+
+test('R7-14: adjustViewport uses physical screen width on iOS and updates correctly across orientation', () => {
+  for (const {app, cw, baseW} of [
+    {app: 'plate-progress', cw: 550, baseW: 700},
+    {app: 'rating-calculator', cw: 550, baseW: 700},
+    {app: 'classic-layout', cw: 480, baseW: 700},
+  ]) {
+    const code = fs.readFileSync(path.join(repoRoot, 'public', app, 'adjustViewport.js'), 'utf8');
+    const attrs = [];
+    const listeners = new Map();
+    const meta = {
+      setAttribute(k, v) {
+        attrs.push([k, v]);
+      },
+    };
+    const doc = {
+      querySelector(sel) {
+        return sel.includes('viewport') ? meta : null;
+      },
+      documentElement: {clientWidth: 390},
+    };
+    const win = {
+      screen: {width: 390, height: 844},
+      innerWidth: 390,
+      innerHeight: 844,
+      outerWidth: 390,
+      matchMedia: () => ({matches: false}),
+      addEventListener(type, fn) {
+        listeners.set(type, fn);
+      },
+    };
+    const nav = {
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
+    };
+    vm.runInNewContext(code, {window: win, document: doc, navigator: nav, screen: win.screen});
+    assert.equal(attrs.length, 1);
+    const portrait = attrs[0][1];
+    assert.ok(portrait.includes(`width=${cw},initial-scale=${390 / cw}`), portrait);
+
+    // Simulate layout viewport mutating after the meta viewport override; resize must not read it as physical width.
+    doc.documentElement.clientWidth = cw;
+    listeners.get('resize')();
+    assert.equal(attrs.length, 2);
+    assert.equal(attrs[1][1], portrait, 'Portrait resize must keep using physical screen width');
+
+    // Landscape physical width >= base: switch to device-width scale 1.
+    win.screen = {width: 844, height: 390};
+    win.innerWidth = 844;
+    win.innerHeight = 390;
+    win.matchMedia = (q) => ({matches: q.includes('landscape')});
+    listeners.get('orientationchange')();
+    assert.equal(attrs.length, 3);
+    assert.ok(
+      attrs[2][1].startsWith('width=device-width,initial-scale=1.0'),
+      `${app}: expected landscape device-width, got ${attrs[2][1]}`,
+    );
+    assert.ok(baseW > 0);
+  }
 });
