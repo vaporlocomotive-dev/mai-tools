@@ -45,6 +45,17 @@ declare global {
     ['AAA', '/maimai-mobile/img/music_icon_aaa.png'],
     ['AA', '/maimai-mobile/img/music_icon_aa.png'],
     ['A', '/maimai-mobile/img/music_icon_a.png'],
+    ['BBB', '/maimai-mobile/img/music_icon_bbb.png'],
+    ['BB', '/maimai-mobile/img/music_icon_bb.png'],
+    ['B', '/maimai-mobile/img/music_icon_b.png'],
+    ['C', '/maimai-mobile/img/music_icon_c.png'],
+    ['D', '/maimai-mobile/img/music_icon_d.png'],
+  ]);
+  const SAFE_IMAGE_MIME_TYPES = new Set([
+    'image/png',
+    'image/jpeg',
+    'image/gif',
+    'image/webp',
   ]);
   const FINALE_APFC_IMG = new Map([
     ['fc', '/maimai-mobile/maimai-img/icon_fc_silver.png'],
@@ -67,8 +78,17 @@ declare global {
       return Promise.resolve(img);
     } else if (img) {
       return fetch(img)
-        .then((res) => res.blob())
+        .then((res) => {
+          if (res.ok === false) {
+            throw new Error(`Failed to load image ${title}: HTTP ${res.status}`);
+          }
+          return res.blob();
+        })
         .then((b) => {
+          const mime = (b.type || '').toLowerCase().split(';')[0].trim();
+          if (mime && !SAFE_IMAGE_MIME_TYPES.has(mime)) {
+            throw new Error(`Invalid image type for ${title}: ${mime}`);
+          }
           map.set(title, b);
           return b;
         });

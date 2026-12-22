@@ -122,11 +122,11 @@ export function calculateScoreInfo(
     isMax: playerTotalNoteScore === maxNoteScore,
   });
   const finaleAchievement =
-    scorePerPercentage > 0
-      ? roundFloat(playerTotalNoteScore / scorePerPercentage, 'floor', 0.01)
+    totalBaseScore > 0
+      ? Math.floor((playerTotalNoteScore * 10000) / totalBaseScore + 1e-9) / 100
       : 0;
   const finaleMaxAchievement =
-    scorePerPercentage > 0 ? roundFloat(maxNoteScore / scorePerPercentage, 'floor', 0.01) : 0;
+    totalBaseScore > 0 ? Math.floor((maxNoteScore * 10000) / totalBaseScore + 1e-9) / 100 : 0;
 
   // Figure out player achv per note type
   console.log('player score per note type', playerScorePerType);

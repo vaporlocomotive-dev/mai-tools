@@ -83,7 +83,7 @@ export async function fetchSongGenre(idx: string): Promise<string> {
 }
 
 export function getSongGenreFromImg(songName: string, imgSrc: string): string {
-  if (songName !== 'Link') {
+  if (songName !== 'Link' || !imgSrc) {
     return '';
   }
   return imgSrc.includes('e90f79d9dcff84df') ? 'niconico' : 'maimai';

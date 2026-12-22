@@ -1,7 +1,7 @@
 import {SyntheticEvent, useCallback, useEffect, useMemo, useState} from 'react';
 
 import {LangSwitcher} from '../common/components/LangSwitcher';
-import {getInitialLanguage, Language} from '../common/lang';
+import {applyDocumentLanguage, getInitialLanguage, Language} from '../common/lang';
 import {LangContext} from '../common/lang-react';
 import {QueryParam} from '../common/query-params';
 import {DxAchvDetails} from './DxAchvDetails';
@@ -64,8 +64,9 @@ export const DxAchievementCalculator = () => {
   const messages = MessagesByLang[lang];
 
   useEffect(() => {
+    applyDocumentLanguage(lang);
     document.title = messages.title;
-  }, [messages.title]);
+  }, [lang, messages.title]);
 
   const initialState = useMemo(
     () => getInitialStateFromQueryParams(new URLSearchParams(location.search)),
@@ -90,7 +91,7 @@ export const DxAchievementCalculator = () => {
 
   const getUrlForCurrentInput = useCallback(() => {
     const params = new URLSearchParams({
-      [QueryParam.Achievement]: finaleAchv.toFixed(2),
+      [QueryParam.Achievement]: finaleAchv.toString(),
       [QueryParam.BreakScore]: (breakScore >= 0 ? breakScore : 0).toString(),
       [QueryParam.TotalScore]: totalScore.toString(),
       [QueryParam.BreakJudgement]: breakJudgements.join('-'),

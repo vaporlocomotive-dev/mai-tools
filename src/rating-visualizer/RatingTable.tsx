@@ -47,7 +47,7 @@ export const RatingTable = memo(({displayValue, levels, ranks}: Props) => {
                       return <td key={idx}>{maxRating}</td>;
                     }
                     const text =
-                      minRating === maxRating ? minRating : `${maxRating} - ${minRating}`;
+                      minRating === maxRating ? minRating : `${minRating} - ${maxRating}`;
                     return <td key={idx}>{text}</td>;
                   })}
                 </tr>

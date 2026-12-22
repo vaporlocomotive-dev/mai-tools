@@ -78,9 +78,8 @@ import {loadSongDatabase} from '../common/song-props';
     },
   }[LANG];
 
-  const friendIdx = location.pathname.includes('/friend/friendDetail/')
-    ? new URLSearchParams(location.search).get('idx')
-    : '';
+  const isFriendDetail = location.pathname.includes('/friend/friendDetail/');
+  const friendIdx = isFriendDetail ? new URLSearchParams(location.search).get('idx') : '';
 
   const cache: {div: HTMLElement; scores: FullChartRecord[]} = {
     div: null,
@@ -331,6 +330,10 @@ import {loadSongDatabase} from '../common/song-props';
     return;
   }
 
+  if (isFriendDetail && !friendIdx) {
+    console.warn(UIString.pleaseFavoriteFriend);
+    return;
+  }
   d.getElementById('outputArea')?.remove();
   const container = d.querySelector('.see_through_block');
   if (!container) {

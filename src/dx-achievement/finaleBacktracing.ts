@@ -125,7 +125,7 @@ export function calculateDxAchvFromFinaleResult(
   ) {
     return new Map();
   }
-  const hundredAchvScore = Math.floor((totalScore * 100) / achv / 500 + 1e-9) * 500;
+  const hundredAchvScore = Math.round((totalScore * 100) / achv / 500) * 500;
   if (hundredAchvScore <= 0) {
     return new Map();
   }

@@ -23,6 +23,20 @@ export function calculateJudgementDisplayMap(
   return res;
 }
 
+export function hasAllCriticalPerfect(
+  noteJudgements: Map<NoteType, NoteJudgementCounts>,
+): boolean {
+  for (const noteJ of noteJudgements.values()) {
+    if ((noteJ.great || 0) > 0 || (noteJ.good || 0) > 0 || (noteJ.miss || 0) > 0) {
+      return false;
+    }
+    if (typeof noteJ.cp === 'number' && (noteJ.perfect || 0) > 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function convertJudgementsToArray(jarr: NoteJudgementCounts): number[] {
   if (typeof jarr.cp === 'number') {
     return [jarr.cp, jarr.perfect, jarr.great, jarr.good, jarr.miss];

@@ -41,7 +41,14 @@ async function parseSongList(dom: Document) {
     const idx = getSongIdx(d);
     const name = getSongName(d);
     const isDx = getChartType(d);
-    const genre = name === 'Link' && idx ? await fetchSongGenre(idx) : '';
+    let genre = '';
+    if (name === 'Link' && idx) {
+      try {
+        genre = await fetchSongGenre(idx);
+      } catch (err) {
+        console.warn(`Failed to load genre for song idx ${idx}`, err);
+      }
+    }
     songs.push({dx: isDx, name, genre});
   }
   return songs;

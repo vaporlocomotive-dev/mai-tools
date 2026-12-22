@@ -10,7 +10,7 @@ import {
 } from '../../common/game-region';
 import {GameVersion, validateGameVersion} from '../../common/game-version';
 import {RATING_CALCULATOR_SUPPORTED_VERSIONS} from '../../common/infra/magic-api';
-import {getInitialLanguage, Language, saveLanguage} from '../../common/lang';
+import {applyDocumentLanguage, getInitialLanguage, Language, saveLanguage} from '../../common/lang';
 import {LangContext} from '../../common/lang-react';
 import {QueryParam} from '../../common/query-params';
 import {
@@ -70,8 +70,16 @@ export const RootComponent = () => {
   const friendIdx = queryParams.get(QueryParam.FriendIdx);
   const playerName = queryParams.get(QueryParam.PlayerName);
   const date = useMemo(() => {
-    const timestamp = parseInt(queryParams.get(QueryParam.Date) || '');
-    return timestamp > 0 ? new Date(timestamp) : new Date();
+    const rawTimestamp = queryParams.get(QueryParam.Date);
+    if (!rawTimestamp || !/^\d+$/.test(rawTimestamp)) {
+      return new Date();
+    }
+    const timestamp = Number(rawTimestamp);
+    if (!Number.isSafeInteger(timestamp) || timestamp <= 0) {
+      return new Date();
+    }
+    const parsed = new Date(timestamp);
+    return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
   }, [queryParams]);
 
   const [lang, setLang] = useState(getInitialLanguage());
@@ -315,6 +323,7 @@ function createRatingData(
 }
 
 function updateDocumentTitle(lang: Language) {
+  applyDocumentLanguage(lang);
   switch (lang) {
     case Language.en_US:
       document.title = 'maimai DX Rating Analyzer';
@@ -352,20 +361,26 @@ function readPlayerScoresFromQueryParams(qp: URLSearchParams, songDb: SongDataba
 
   // Query params must have valid values
   const images = rawImages.split('_');
-  const chartTypeAndAps = Array.from(rawChartTypes)
-    .map((ct) => parseInt(ct))
-    .filter((ct) => !isNaN(ct));
-  const difficulties = Array.from(rawDifficulties)
-    .map((df) => parseInt(df))
-    .filter((df) => !isNaN(df));
-  const achievements = rawAchievements
-    .split('_')
-    .map((ac) => parseFloat(ac))
-    .filter((ac) => !isNaN(ac));
+  const chartTypeTokens = Array.from(rawChartTypes);
+  if (chartTypeTokens.some((ct) => !/^[0145]$/.test(ct))) {
+    return [];
+  }
+  const chartTypeAndAps = chartTypeTokens.map((ct) => Number(ct));
+  const difficultyTokens = Array.from(rawDifficulties);
+  if (difficultyTokens.some((df) => !/^[0-4]$/.test(df))) {
+    return [];
+  }
+  const difficulties = difficultyTokens.map((df) => Number(df));
+  const achievementTokens = rawAchievements.split('_');
+  const achievements = achievementTokens.map((ac) => {
+    const trimmed = ac.trim();
+    return trimmed !== '' ? Number(trimmed) : NaN;
+  });
   if (
     images.length !== chartTypeAndAps.length ||
     images.length !== difficulties.length ||
-    images.length !== achievements.length
+    images.length !== achievements.length ||
+    achievements.some((ac) => !Number.isFinite(ac))
   ) {
     return [];
   }

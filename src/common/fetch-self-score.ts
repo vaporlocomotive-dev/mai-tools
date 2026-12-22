@@ -32,11 +32,14 @@ export function getMyDxScoreInfo(row: HTMLElement): {
     return null;
   }
   const dxScoreNodes = scoreBlocks[1].childNodes;
-  const textNode = dxScoreNodes[dxScoreNodes.length - 1];
-  const scoreSegments =
-    textNode instanceof Text
-      ? textNode.wholeText.split('/').map((segment) => segment.replace(/,/g, '').trim())
-      : [];
+  const scoreText = Array.from(dxScoreNodes)
+    .filter((node) => node.nodeType === 3)
+    .map((node) => (node as Text).wholeText ?? node.nodeValue ?? '')
+    .join(' ')
+    .trim();
+  const scoreSegments = scoreText
+    .split('/')
+    .map((segment) => segment.replace(/,/g, '').trim());
   if (scoreSegments.length !== 2) {
     return null;
   }

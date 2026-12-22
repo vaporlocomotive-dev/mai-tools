@@ -2,7 +2,7 @@ import {memo, useCallback, useEffect, useMemo, useState} from 'react';
 
 import {LangSwitcher} from '../common/components/LangSwitcher';
 import {GameVersion, validateGameVersion} from '../common/game-version';
-import {getInitialLanguage, Language} from '../common/lang';
+import {applyDocumentLanguage, getInitialLanguage, Language} from '../common/lang';
 import {LangContext} from '../common/lang-react';
 import {
   getMaxConstant,
@@ -30,19 +30,22 @@ export const RootComponent = memo(() => {
   });
   const [minRank, setMinRank] = useState(() => {
     const saved = loadUserPreference(UserPreference.MinRank);
-    return saved && allRanks.some((r) => r.title === saved) ? saved : 'SS';
+    return saved && ['AAA', 'S', 'SS', 'SSS'].includes(saved) ? saved : 'SS';
   });
   const [maxLv, setMaxLv] = useState(() => {
     const saved = loadUserPreference(UserPreference.MaxLv);
     return saved && LEVELS.includes(saved) ? saved : '14+';
   });
   const [heightUnit, setHeightUnit] = useState(() => {
-    const savedHeightUnit = parseInt(loadUserPreference(UserPreference.HeightUnit));
+    const savedHeightUnit = parseInt(loadUserPreference(UserPreference.HeightUnit), 10);
     // Hide visualizer by default
-    return isNaN(savedHeightUnit) || savedHeightUnit < 0 ? 0 : savedHeightUnit;
+    return [0, 3, 4, 5, 8, 12].includes(savedHeightUnit) ? savedHeightUnit : 0;
   });
   const [tableDisplay, setTableDisplay] = useState<DisplayValue>(() => {
-    return (loadUserPreference(UserPreference.TableDisplay) as DisplayValue) || DisplayValue.RANGE;
+    const saved = loadUserPreference(UserPreference.TableDisplay);
+    return saved === DisplayValue.MIN || saved === DisplayValue.MAX || saved === DisplayValue.RANGE
+      ? (saved as DisplayValue)
+      : DisplayValue.RANGE;
   });
   const topPadding = heightUnit * 2 + 50;
   const axisLabelStep = 5;
@@ -185,6 +188,7 @@ function calculateMaxRating(maxLv: number) {
 }
 
 function updateDocumentTitle(lang: Language) {
+  applyDocumentLanguage(lang);
   switch (lang) {
     case Language.en_US:
       document.title = 'maimai DX Rating Lookup Table & Visualization';

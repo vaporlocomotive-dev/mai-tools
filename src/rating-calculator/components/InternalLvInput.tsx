@@ -53,21 +53,19 @@ export const InternalLvInput = () => {
           {messages.manualInput}
         </label>
       </form>
-      {showTextarea && (
-        <>
-          <p>
-            {commonMessages.example}:<br />
-            <code style={{color: '#cc6900'}}>
-              VIIIbit Explorer##std##exp##12.9
-              <br />
-              INTERNET OVERDOSE##dx##mas##13.5
-              <br />
-              フォニイ##dx##rem##13.3
-            </code>
-          </p>
-          <textarea id="lvInput" className="lvInput" defaultValue={savedValue} />
-        </>
-      )}
+      <div hidden={!showTextarea}>
+        <p>
+          {commonMessages.example}:<br />
+          <code style={{color: '#cc6900'}}>
+            VIIIbit Explorer##std##exp##12.9
+            <br />
+            INTERNET OVERDOSE##dx##mas##13.5
+            <br />
+            フォニイ##dx##rem##13.3
+          </code>
+        </p>
+        <textarea id="lvInput" className="lvInput" defaultValue={savedValue} />
+      </div>
     </div>
   );
 };
@@ -99,8 +97,13 @@ export function parseInternalLvInput(input: string): Partial<SongProperties>[] {
         return;
       }
 
+      const chartType = parts[1].trim().toLowerCase();
+      if (chartType !== 'dx' && chartType !== 'std' && chartType !== 'standard') {
+        console.warn(`"${line}" contains invalid chart type "${parts[1]}"`);
+        return null;
+      }
       props.name = parts[0].trim();
-      props.dx = parts[1].toLowerCase() === 'dx' ? ChartType.DX : ChartType.STANDARD;
+      props.dx = chartType === 'dx' ? ChartType.DX : ChartType.STANDARD;
       props.lv = DIFFICULTIES.map((_, idx) => (idx === difficulty ? level : NaN));
       return props;
     })

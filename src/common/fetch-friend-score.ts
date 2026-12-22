@@ -174,33 +174,33 @@ export async function fetchFriendScores(
   return recordsWithNull.filter((record) => record != null);
 }
 
+type DxScoreRecord = Pick<
+  FullChartRecord,
+  'songName' | 'difficulty' | 'genre' | 'chartType' | 'dxscore'
+>;
+
+function getDxScoreRecordKey(r: DxScoreRecord): string {
+  return [r.songName, r.difficulty, r.genre, r.chartType].join('\u0001');
+}
+
 function addDxStarInfoToRecords(
   recordsWithNull: FullChartRecord[],
-  dxScoreRecordsWithNull: Pick<
-    FullChartRecord,
-    'songName' | 'difficulty' | 'genre' | 'chartType' | 'dxscore'
-  >[]
+  dxScoreRecordsWithNull: (DxScoreRecord | null)[]
 ) {
-  recordsWithNull.forEach((r, i) => {
-    const dxScoreRecord = dxScoreRecordsWithNull[i];
-    if (!r || !dxScoreRecord) {
+  const dxScoreByKey = new Map<string, DxScoreRecord>();
+  dxScoreRecordsWithNull.forEach((dx) => {
+    if (dx) {
+      dxScoreByKey.set(getDxScoreRecordKey(dx), dx);
+    }
+  });
+  recordsWithNull.forEach((r) => {
+    if (!r) {
       return;
     }
-    if (
-      r.songName !== dxScoreRecord.songName ||
-      r.difficulty !== dxScoreRecord.difficulty ||
-      r.genre !== dxScoreRecord.genre ||
-      r.chartType !== dxScoreRecord.chartType
-    ) {
-      const nickname1 = getSongNicknameWithChartType(r.songName, r.genre, r.chartType);
-      const nickname2 = getSongNicknameWithChartType(
-        dxScoreRecord.songName,
-        dxScoreRecord.genre,
-        dxScoreRecord.chartType
-      );
-      console.warn(
-        `Achievement VS song order is different from DX Score VS song order. Expected ${nickname1} got ${nickname2}`
-      );
+    const dxScoreRecord = dxScoreByKey.get(getDxScoreRecordKey(r));
+    if (!dxScoreRecord) {
+      const nickname = getSongNicknameWithChartType(r.songName, r.genre, r.chartType);
+      console.warn(`Could not find DX Score record for ${nickname}`);
       return;
     }
     r.dxscore.star = dxScoreRecord.dxscore.star;
@@ -227,16 +227,20 @@ export async function fetchFriendScoresFull(
     processRowFull(row, difficulty, songDb, state)
   );
   if (withDxStar) {
-    const dxScoreVsDom = await fetchFriendScoresPage(friendIdx, difficulty, true);
-    if (dxScoreVsDom) {
-      const dxScoreRows = dxScoreVsDom.querySelectorAll(
-        '.main_wrapper.t_c .m_15'
-      ) as NodeListOf<HTMLElement>;
-      const dxState = {genre: ''};
-      const dxScoreRecordsWithNull = Array.from(dxScoreRows).map((row) =>
-        processDxScoreRow(row, difficulty, dxState)
-      );
-      addDxStarInfoToRecords(recordsWithNull, dxScoreRecordsWithNull);
+    try {
+      const dxScoreVsDom = await fetchFriendScoresPage(friendIdx, difficulty, true);
+      if (dxScoreVsDom) {
+        const dxScoreRows = dxScoreVsDom.querySelectorAll(
+          '.main_wrapper.t_c .m_15'
+        ) as NodeListOf<HTMLElement>;
+        const dxState = {genre: ''};
+        const dxScoreRecordsWithNull = Array.from(dxScoreRows).map((row) =>
+          processDxScoreRow(row, difficulty, dxState)
+        );
+        addDxStarInfoToRecords(recordsWithNull, dxScoreRecordsWithNull);
+      }
+    } catch (err) {
+      console.warn(`Failed to load friend DX star info for difficulty ${difficulty}`, err);
     }
   }
   return recordsWithNull.filter((record) => record != null);

@@ -121,11 +121,12 @@ type FriendInfo = {
     if (friend.grade) {
       send('playerGrade', friend.grade);
     }
-    // Fetch all scores
-    try {
-      let scoreList: (FullChartRecord | ChartRecord)[] = [];
-      for (const difficulty of FRIEND_SCORE_URLS.keys()) {
-        send('showProgress', statusText(LANG, difficulty, false));
+    // Fetch all scores, keeping partial results when a single difficulty fails.
+    let scoreList: (FullChartRecord | ChartRecord)[] = [];
+    let failedCount = 0;
+    for (const difficulty of FRIEND_SCORE_URLS.keys()) {
+      send('showProgress', statusText(LANG, difficulty, false));
+      try {
         scoreList = scoreList.concat(
           await (full ? fetchFriendScoresFull : fetchFriendScores)(
             friend.idx,
@@ -133,11 +134,16 @@ type FriendInfo = {
             new SongDatabase(gameVer, null, false)
           )
         );
+      } catch (err) {
+        failedCount++;
+        console.warn(`Failed to load friend scores for difficulty ${difficulty}`, err);
       }
-      send('showProgress', '');
+    }
+    send('showProgress', '');
+    if (scoreList.length > 0 || failedCount < FRIEND_SCORE_URLS.size) {
       send('setPlayerScore', scoreList);
-    } catch (err) {
-      console.warn(err);
+    }
+    if (failedCount > 0) {
       handleError(UIString[LANG].pleaseFavoriteFriend);
     }
   }

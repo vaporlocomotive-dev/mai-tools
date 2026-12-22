@@ -8,6 +8,7 @@ import {
 } from '../common/game-region';
 import {GameVersion, validateGameVersion} from '../common/game-version';
 import {
+  applyDocumentLanguage,
   getInitialLanguage,
   isSupportedLanguage,
   Language,
@@ -137,6 +138,16 @@ export const RootComponent = () => {
       }
       setLang(nextLang);
       saveLanguage(nextLang);
+      applyDocumentLanguage(nextLang);
+      try {
+        if (typeof history !== 'undefined' && typeof history.replaceState === 'function') {
+          const url = new URL(location.href);
+          url.searchParams.set(QueryParam.HostLanguage, nextLang);
+          history.replaceState(null, '', url);
+        }
+      } catch {
+        // Ignore URL update failures in restricted environments.
+      }
       postMessageToOpener({action: 'saveLanguage', payload: nextLang});
     },
     [postMessageToOpener],
@@ -203,5 +214,6 @@ export const RootComponent = () => {
 };
 
 function updateDocumentTitle(lang: Language) {
+  applyDocumentLanguage(lang);
   document.title = (MessagesByLang[lang] ?? MessagesByLang[Language.en_US]).title;
 }
