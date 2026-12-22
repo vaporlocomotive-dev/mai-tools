@@ -40,8 +40,8 @@ export function getAvg(sum: number, count: number) {
   return count ? (sum / count).toFixed(0) : 0;
 }
 
-/** CAUTION: Bonus point by All Perfect is NOT included. */
-export function getRating(level: number, achv: number) {
+/** CAUTION: Bonus point by All Perfect is only included when gameVer is provided and is CiRCLE or newer. */
+export function getRating(level: number, achv: number, gameVer?: GameVersion) {
   const achievement = Math.min(achv, RANK_SSS_PLUS.minAchv);
   const rank = getRankByAchievement(achievement);
   if (!rank) {
@@ -52,5 +52,13 @@ export function getRating(level: number, achv: number) {
   if (rank.maxAchv && rank.maxFactor && rank.maxAchv == achv) {
     return positiveLv * rank.maxAchv * rank.maxFactor;
   }
-  return positiveLv * achievement * rank.factor;
+  const baseRating = positiveLv * achievement * rank.factor;
+  const apBonus =
+    positiveLv > 0 &&
+    gameVer != null &&
+    gameVer >= GameVersion.CiRCLE &&
+    achievement >= RANK_SSS_PLUS.minAchv
+      ? 1
+      : 0;
+  return baseRating + apBonus;
 }

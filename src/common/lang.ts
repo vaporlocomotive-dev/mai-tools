@@ -33,6 +33,12 @@ export function saveLanguage(lang: Language) {
   saveUserPreference(UserPreference.Language, lang);
 }
 
+export function applyDocumentLanguage(lang: Language) {
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = lang;
+  }
+}
+
 export function getInitialLanguage(): Language {
   const queryParamsHl = new URLSearchParams(location.search).get(QueryParam.HostLanguage);
   // URL query parameter

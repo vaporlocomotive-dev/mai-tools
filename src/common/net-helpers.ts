@@ -95,7 +95,10 @@ export function removeScrollControl(dom: Document) {
  * image is. Only supported on play record list page and single play record page.
  */
 export async function addLvToSongTitle(row: HTMLElement, diff: Difficulty, chartLv: string) {
-  const songTitleDiv = row.querySelector('.basic_block.break') as HTMLElement;
+  const songTitleDiv = row.querySelector('.basic_block.break') as HTMLElement | null;
+  if (!songTitleDiv) {
+    return;
+  }
   const clearImg = songTitleDiv.querySelector('img');
   if (clearImg) {
     clearImg.remove();

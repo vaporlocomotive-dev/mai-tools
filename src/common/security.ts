@@ -120,7 +120,9 @@ export function sanitizeBookmarkletScriptUrl(baseUrl: string, scriptPath: string
     typeof scriptPath !== 'string' ||
     !scriptPath.startsWith('/') ||
     scriptPath.startsWith('//') ||
-    scriptPath.includes('..')
+    /[?#\\]/.test(scriptPath) ||
+    scriptPath.includes('..') ||
+    /%(?:2e|2f|5c)/i.test(scriptPath)
   ) {
     throw new Error(`Invalid bookmarklet script path: ${scriptPath}`);
   }
@@ -140,14 +142,24 @@ export function sanitizeBookmarkletScriptUrl(baseUrl: string, scriptPath: string
     origin = fallback.origin;
     pathname = fallback.pathname.replace(/\/+$/, '');
   }
+  const resolved = new URL(`${origin}${pathname}${scriptPath}`);
+  const expectedPrefix = `${pathname}/scripts/`;
+  if (
+    resolved.origin !== origin ||
+    !resolved.pathname.startsWith(expectedPrefix) ||
+    resolved.pathname !== resolved.pathname.replace(/\/\.\.?(\/|$)/, '/')
+  ) {
+    throw new Error(`Invalid bookmarklet script path: ${scriptPath}`);
+  }
   return `${origin}${pathname}${scriptPath}`;
 }
 
 export function buildBookmarkletHref(scriptUrl: string): string {
+  const separator = scriptUrl.includes('?') ? '&' : '?';
   return `javascript:(function(d){if(${JSON.stringify(
     MAIMAI_NET_ORIGINS,
   )}.indexOf(d.location.origin)>=0){var s=d.createElement("script");s.src=${JSON.stringify(
-    scriptUrl + '?t=',
+    scriptUrl + separator + 't=',
   )}+Math.floor(Date.now()/60000);d.body.append(s);}})(document)`;
 }
 

@@ -6,7 +6,19 @@
     if (!viewport) return;
 		const ua = n.userAgent.toLowerCase();
 		const iOS = ua.includes("iphone") || ua.includes("ipod") || ua.includes("ipad");
-    const rawW = iOS ? d.documentElement.clientWidth : w.outerWidth;
+    const screenObj = w.screen || (typeof screen !== 'undefined' ? screen : null);
+    const screenW = screenObj && Number(screenObj.width) > 0 ? Number(screenObj.width) : 0;
+    const screenH = screenObj && Number(screenObj.height) > 0 ? Number(screenObj.height) : 0;
+    const orientation = typeof w.orientation === 'number' ? Math.abs(w.orientation) : 0;
+    const isLandscape =
+      orientation === 90 ||
+      (w.matchMedia ? w.matchMedia('(orientation: landscape)').matches : w.innerWidth > w.innerHeight);
+    const physicalWidth = screenW
+      ? (isLandscape ? Math.max(screenW, screenH) : Math.min(screenW, screenH))
+      : 0;
+    const rawW = iOS
+      ? physicalWidth || (w.visualViewport && w.visualViewport.width) || d.documentElement.clientWidth
+      : w.outerWidth;
     const width = rawW > 0 ? rawW : d.documentElement.clientWidth;
     if (!width || width <= 0) return;
     const vpc = width < BASEW

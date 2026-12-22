@@ -15,5 +15,9 @@ export const CollapsibleContainer = memo(({className, hidden, children}: Props) 
   if (hidden) {
     composedClassName += ' hidden';
   }
-  return <div className={composedClassName}>{children}</div>;
+  return (
+    <div className={composedClassName} hidden={Boolean(hidden)}>
+      {children}
+    </div>
+  );
 });

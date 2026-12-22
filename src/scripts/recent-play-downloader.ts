@@ -502,6 +502,9 @@ enum Column {
         const footer = d.getElementsByTagName('footer')[0];
         const textarea = ce('textarea');
         footer?.append(textarea);
+        if (!footer) {
+          (d.body || d.querySelector('.main_wrapper'))?.append(textarea);
+        }
         textarea.value = e instanceof Error ? e.message + '\n' + e.stack : String(e);
       }
     })().then((_) => {});

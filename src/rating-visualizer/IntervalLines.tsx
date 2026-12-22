@@ -24,7 +24,21 @@ export const IntervalLines = memo(({interval, heightUnit, onClick}: IntervalLine
   const highLabelStyle = {bottom: highLabelBottom + 'px'};
 
   return (
-    <div onClick={onClick}>
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label="Clear highlighted rating interval"
+      onClick={onClick}
+      onKeyDown={(evt) => {
+        if (evt.ctrlKey || evt.altKey || evt.metaKey || evt.shiftKey) {
+          return;
+        }
+        if (evt.key === 'Enter' || evt.key === ' ') {
+          evt.preventDefault();
+          onClick();
+        }
+      }}
+    >
       <div className="intervalBoundary" style={highLineStyle}></div>
       <div className="intervalBoundary" style={lowLineStyle}></div>
       <div className="intervalLabel" style={lowLabelStyle}>

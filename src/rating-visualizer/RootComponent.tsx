@@ -2,7 +2,7 @@ import {memo, useCallback, useEffect, useMemo, useState} from 'react';
 
 import {LangSwitcher} from '../common/components/LangSwitcher';
 import {GameVersion, validateGameVersion} from '../common/game-version';
-import {getInitialLanguage, Language} from '../common/lang';
+import {applyDocumentLanguage, getInitialLanguage, Language} from '../common/lang';
 import {LangContext} from '../common/lang-react';
 import {
   getMaxConstant,
@@ -30,19 +30,22 @@ export const RootComponent = memo(() => {
   });
   const [minRank, setMinRank] = useState(() => {
     const saved = loadUserPreference(UserPreference.MinRank);
-    return saved && allRanks.some((r) => r.title === saved) ? saved : 'SS';
+    return saved && ['AAA', 'S', 'SS', 'SSS'].includes(saved) ? saved : 'SS';
   });
   const [maxLv, setMaxLv] = useState(() => {
     const saved = loadUserPreference(UserPreference.MaxLv);
     return saved && LEVELS.includes(saved) ? saved : '14+';
   });
   const [heightUnit, setHeightUnit] = useState(() => {
-    const savedHeightUnit = parseInt(loadUserPreference(UserPreference.HeightUnit));
+    const savedHeightUnit = parseInt(loadUserPreference(UserPreference.HeightUnit), 10);
     // Hide visualizer by default
-    return isNaN(savedHeightUnit) || savedHeightUnit < 0 ? 0 : savedHeightUnit;
+    return [0, 3, 4, 5, 8, 12].includes(savedHeightUnit) ? savedHeightUnit : 0;
   });
   const [tableDisplay, setTableDisplay] = useState<DisplayValue>(() => {
-    return (loadUserPreference(UserPreference.TableDisplay) as DisplayValue) || DisplayValue.RANGE;
+    const saved = loadUserPreference(UserPreference.TableDisplay);
+    return saved === DisplayValue.MIN || saved === DisplayValue.MAX || saved === DisplayValue.RANGE
+      ? (saved as DisplayValue)
+      : DisplayValue.RANGE;
   });
   const topPadding = heightUnit * 2 + 50;
   const axisLabelStep = 5;
@@ -57,7 +60,7 @@ export const RootComponent = memo(() => {
     () => getLevelsInRange(minLv, maxLv, gameVer),
     [minLv, maxLv, gameVer],
   );
-  const maxRating = calculateMaxRating(levels[levels.length - 1].maxLv);
+  const maxRating = calculateMaxRating(levels[levels.length - 1].maxLv, gameVer);
   const canZoomIn = levels[0].minLv + 1 < levels[levels.length - 1].maxLv;
   const foundRankIdx = allRanks.findIndex((rank) => rank.title == minRank);
   const ranksEndIndex = foundRankIdx >= 0 ? foundRankIdx : allRanks.findIndex((r) => r.title === 'SS');
@@ -117,6 +120,7 @@ export const RootComponent = memo(() => {
         />
         <RatingVisualizer
           canZoomIn={canZoomIn}
+          gameVer={gameVer}
           heightUnit={heightUnit}
           maxRating={maxRating}
           levels={levels}
@@ -126,10 +130,10 @@ export const RootComponent = memo(() => {
           onSetRange={handleSetRange}
         />
         <div className="container">
-          <RatingTable ranks={ranks} levels={levels} displayValue={tableDisplay} />
+          <RatingTable ranks={ranks} levels={levels} displayValue={tableDisplay} gameVer={gameVer} />
           <RecommendedLevels gameVer={gameVer} />
           <hr className="sectionSep" />
-          <MultiplierTable />
+          <MultiplierTable gameVer={gameVer} />
           <footer className="footer">
             <hr className="sectionSep" />
             <LangSwitcher />
@@ -179,12 +183,14 @@ function getLevelsInRange(minLv: string, maxLv: string, gameVer: GameVersion): L
   return lvs;
 }
 
-function calculateMaxRating(maxLv: number) {
+function calculateMaxRating(maxLv: number, gameVer: GameVersion) {
   const maxRank = getRankDefinitions()[0];
-  return Math.floor(maxRank.minAchv * maxRank.factor * maxLv);
+  const base = Math.floor(maxRank.minAchv * maxRank.factor * maxLv);
+  return base + (gameVer >= GameVersion.CiRCLE ? 1 : 0);
 }
 
 function updateDocumentTitle(lang: Language) {
+  applyDocumentLanguage(lang);
   switch (lang) {
     case Language.en_US:
       document.title = 'maimai DX Rating Lookup Table & Visualization';

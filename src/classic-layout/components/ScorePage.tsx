@@ -4,7 +4,7 @@ import {GameVersion, validateGameVersion} from '../../common/game-version';
 import {formatFloat} from '../../common/number-helper';
 import {QueryParam} from '../../common/query-params';
 import {getRankDefinitions, getRankIndexByAchievement} from '../../common/rank-functions';
-import {calculateJudgementDisplayMap} from '../judgementsHelper';
+import {calculateJudgementDisplayMap, hasAllCriticalPerfect} from '../judgementsHelper';
 import {calculateScoreInfo} from '../scoreCalc';
 import {
   FullNoteType,
@@ -77,17 +77,24 @@ export const ScorePage = memo(
     const judgementDisplayMap = useMemo(() => {
       return calculateJudgementDisplayMap(noteJudgements);
     }, [noteJudgements]);
+    const allCriticalPerfect = useMemo(() => {
+      return hasAllCriticalPerfect(noteJudgements);
+    }, [noteJudgements]);
     const apFcStatus = useMemo(() => {
-      return calculateApFcStatus(judgementDisplayMap.get('total'), finaleBorder);
-    }, [judgementDisplayMap, finaleBorder]);
+      return calculateApFcStatus(
+        judgementDisplayMap.get('total'),
+        finaleBorder,
+        allCriticalPerfect,
+      );
+    }, [judgementDisplayMap, finaleBorder, allCriticalPerfect]);
 
     const toggleDxMode = useCallback(() => {
-      setIsDxMode(!isDxMode);
-    }, [isDxMode, setIsDxMode]);
+      setIsDxMode((prev) => !prev);
+    }, []);
 
     const toggleDisplayMode = useCallback(() => {
-      setShowDetail(!showDetail);
-    }, [showDetail, setShowDetail]);
+      setShowDetail((prev) => !prev);
+    }, []);
 
     return (
       <div className="songScoreContainer">
@@ -135,10 +142,11 @@ export const ScorePage = memo(
 function calculateApFcStatus(
   totalJudgements: Record<Judgement, number>,
   finaleBorder: Map<string, number>,
+  allCriticalPerfect: boolean,
 ) {
   if (totalJudgements.miss) {
     return null;
-  } else if (finaleBorder.get('SSS+') === 0) {
+  } else if (finaleBorder.get('SSS+') === 0 && allCriticalPerfect) {
     return 'AP+';
   } else if (totalJudgements.good) {
     return 'FC';

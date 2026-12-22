@@ -1,6 +1,57 @@
 import {memo, useCallback} from 'react';
 
+import {Language} from '../common/lang';
+import {useLanguage} from '../common/lang-react';
 import {DisplayValue} from './RatingTable';
+
+const MessagesByLang: Record<
+  Language,
+  {
+    minLv: string;
+    maxLv: string;
+    minRank: string;
+    graph: string;
+    tableValues: string;
+    hide: string;
+    min: string;
+    max: string;
+    range: string;
+  }
+> = {
+  [Language.en_US]: {
+    minLv: 'Min\u00a0Lv:',
+    maxLv: 'Max\u00a0Lv:',
+    minRank: 'Min Rank:',
+    graph: 'Graph:',
+    tableValues: 'Table values:',
+    hide: 'Hide',
+    min: 'MIN',
+    max: 'MAX',
+    range: 'RANGE',
+  },
+  [Language.zh_TW]: {
+    minLv: '最低等級：',
+    maxLv: '最高等級：',
+    minRank: '最低評價：',
+    graph: '圖表：',
+    tableValues: '表格數值：',
+    hide: '隱藏',
+    min: '最小值',
+    max: '最大值',
+    range: '範圍',
+  },
+  [Language.ko_KR]: {
+    minLv: '최소 레벨:',
+    maxLv: '최대 레벨:',
+    minRank: '최소 랭크:',
+    graph: '그래프:',
+    tableValues: '표 값:',
+    hide: '숨기기',
+    min: '최소',
+    max: '최대',
+    range: '범위',
+  },
+};
 
 export const LEVELS: ReadonlyArray<string> = [
   '15',
@@ -48,6 +99,9 @@ export const OptionsInput = memo(
     onSetMinRank,
     onSetTableDisplay,
   }: OptionsInputProps) => {
+    const lang = useLanguage();
+    const messages = MessagesByLang[lang] || MessagesByLang[Language.en_US];
+
     const handleChangeMinLv = useCallback(
       (evt: React.SyntheticEvent<HTMLSelectElement>) => {
         const newMinLv = evt.currentTarget.value;
@@ -101,20 +155,20 @@ export const OptionsInput = memo(
         <div className="container" tabIndex={-1}>
           <span className="lvRangeLabelContainer">
             <label className="optionGroup">
-              Min&nbsp;Lv:&nbsp;
+              {messages.minLv}&nbsp;
               <select onChange={handleChangeMinLv} value={minLv}>
                 {renderLvOptions()}
               </select>
             </label>
             <label className="optionGroup">
-              Max&nbsp;Lv:&nbsp;
+              {messages.maxLv}&nbsp;
               <select onChange={handleChangeMaxLv} value={maxLv}>
                 {renderLvOptions()}
               </select>
             </label>
           </span>
           <label className="optionGroup">
-            Min Rank:&nbsp;
+            {messages.minRank}&nbsp;
             <select onChange={handleChangeMinRank} value={minRank}>
               <option value="AAA">AAA</option>
               <option value="S">S</option>
@@ -124,9 +178,9 @@ export const OptionsInput = memo(
           </label>
           <br></br>
           <label className="optionGroup">
-            Graph:&nbsp;
+            {messages.graph}&nbsp;
             <select onChange={handleChangeHeightUnit} value={heightUnit.toFixed(0)}>
-              <option value="0">Hide</option>
+              <option value="0">{messages.hide}</option>
               <option value="3">3x</option>
               <option value="4">4x</option>
               <option value="5">5x</option>
@@ -135,11 +189,11 @@ export const OptionsInput = memo(
             </select>
           </label>
           <label className="optionGroup">
-            Table values:&nbsp;
+            {messages.tableValues}&nbsp;
             <select onChange={handleChangeTableDisplay} value={tableDisplay}>
-              <option value="MIN">MIN</option>
-              <option value="MAX">MAX</option>
-              <option value="RANGE">RANGE</option>
+              <option value="MIN">{messages.min}</option>
+              <option value="MAX">{messages.max}</option>
+              <option value="RANGE">{messages.range}</option>
             </select>
           </label>
         </div>

@@ -37,8 +37,16 @@ const SYNC_IMG_NAME_TO_TEXT = new Map([
 ]);
 
 function getPlayDate(row: HTMLElement) {
-  const playDateText = (row.querySelector('.sub_title').children[1] as HTMLElement).innerText;
+  const subTitle = row.querySelector('.sub_title');
+  const dtElem = subTitle?.children[1] as HTMLElement | undefined;
+  if (!dtElem) {
+    return new Date(NaN);
+  }
+  const playDateText = dtElem.innerText;
   const m = playDateText.match(/(\d+)\/(\d+)\/(\d+) (\d+):(\d+)/);
+  if (!m) {
+    return new Date(NaN);
+  }
   const japanDt = new Date(
     parseInt(m[1]),
     parseInt(m[2]) - 1,
@@ -72,13 +80,21 @@ function getSongImgSrc(row: HTMLElement): string {
 
 function getDifficulty(row: HTMLElement) {
   const recordBody = row.children[1];
+  if (!recordBody) {
+    return Difficulty.BASIC;
+  }
   const cn = recordBody.className;
   let diff = cn.substring(cn.indexOf('_') + 1, cn.lastIndexOf('_'));
   return getDifficultyByName(diff);
 }
 
 function getAchievement(row: HTMLElement) {
-  return parseFloat((row.querySelector('.playlog_achievement_txt') as HTMLElement).innerText);
+  const achvElem = row.querySelector('.playlog_achievement_txt') as HTMLElement | null;
+  if (!achvElem) {
+    return 0;
+  }
+  const value = parseFloat(achvElem.innerText);
+  return Number.isFinite(value) ? value : 0;
 }
 
 function getDxStar(row: HTMLElement): string {
@@ -87,21 +103,25 @@ function getDxStar(row: HTMLElement): string {
 }
 
 function getRank(row: HTMLElement): string {
-  const rankImgSrc = (row.querySelector('img.playlog_scorerank') as HTMLImageElement).src.replace(
-    /\?ver=.*$/,
-    ''
-  );
+  const img = row.querySelector('img.playlog_scorerank') as HTMLImageElement | null;
+  if (!img || !img.src) {
+    return '';
+  }
+  const rankImgSrc = img.src.replace(/\?ver=.*$/, '');
   return rankImgSrc
     .substring(rankImgSrc.lastIndexOf('/') + 1, rankImgSrc.lastIndexOf('.'))
     .replace('plus', '+')
     .toUpperCase();
 }
 
-function getApFcStatus(row: HTMLElement): string {
+function getApFcStatus(row: HTMLElement): string | undefined {
   const stampImgs = row.querySelectorAll(
     '.playlog_result_innerblock > img'
   ) as NodeListOf<HTMLImageElement>;
-  const fcapSrc = stampImgs[0].src.replace(/\?ver=.*$/, '');
+  const fcapSrc = stampImgs[0]?.src?.replace(/\?ver=.*$/, '');
+  if (!fcapSrc) {
+    return undefined;
+  }
   const fcapImgName = fcapSrc.substring(fcapSrc.lastIndexOf('/') + 1, fcapSrc.lastIndexOf('.'));
   return AP_FC_IMG_NAME_TO_TEXT.get(fcapImgName);
 }
@@ -118,13 +138,15 @@ function getMarks(row: HTMLElement): string {
   const stampImgs = row.querySelectorAll(
     '.playlog_result_innerblock > img'
   ) as NodeListOf<HTMLImageElement>;
-  const fullSyncSrc = stampImgs[1].src.replace(/\?ver=.*$/, '');
-  const fullSyncImgName = fullSyncSrc.substring(
-    fullSyncSrc.lastIndexOf('/') + 1,
-    fullSyncSrc.lastIndexOf('.')
-  );
-  if (SYNC_IMG_NAME_TO_TEXT.has(fullSyncImgName)) {
-    results.push(SYNC_IMG_NAME_TO_TEXT.get(fullSyncImgName));
+  const fullSyncSrc = stampImgs[1]?.src?.replace(/\?ver=.*$/, '');
+  if (fullSyncSrc) {
+    const fullSyncImgName = fullSyncSrc.substring(
+      fullSyncSrc.lastIndexOf('/') + 1,
+      fullSyncSrc.lastIndexOf('.')
+    );
+    if (SYNC_IMG_NAME_TO_TEXT.has(fullSyncImgName)) {
+      results.push(SYNC_IMG_NAME_TO_TEXT.get(fullSyncImgName));
+    }
   }
 
   // DX Star

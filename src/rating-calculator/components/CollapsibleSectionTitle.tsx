@@ -31,6 +31,9 @@ export const CollapsibleSectionTitle = memo(
 
     const handleKeyPress = useCallback(
       (evt: React.KeyboardEvent<HTMLElement>) => {
+        if (evt.ctrlKey || evt.altKey || evt.metaKey || evt.shiftKey) {
+          return;
+        }
         if (evt.key === 'Enter' || evt.key === ' ') {
           evt.preventDefault();
           onClick(evt);
@@ -47,7 +50,14 @@ export const CollapsibleSectionTitle = memo(
 
     return (
       <h3 className="cSecTitleContainer">
-        <span className="cSecTitle" tabIndex={0} onClick={handleClick} onKeyDown={handleKeyPress}>
+        <span
+          className="cSecTitle"
+          role="button"
+          aria-expanded={!contentHidden}
+          tabIndex={0}
+          onClick={handleClick}
+          onKeyDown={handleKeyPress}
+        >
           <span className={finalSymbolClassName}>{symbol}</span>
           {title}
         </span>

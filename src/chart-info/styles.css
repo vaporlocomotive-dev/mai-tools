@@ -85,6 +85,7 @@ h4 {
 
 #description {
   margin-bottom: 20px;
+  white-space: pre-line;
 }
 
 .credit {

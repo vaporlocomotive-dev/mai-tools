@@ -151,7 +151,7 @@ type Cache = {
   ];
   const AP_FC_TYPES = ['AP+', 'AP', 'FC+', 'FC', null];
   const SYNC_TYPES = ['FSD+', 'FSD', 'FS+', 'FS', 'SYNC', null];
-  const VS_RESULTS = ['WIN', 'DRAW', 'LOSE'];
+  const VS_RESULTS = ['WIN', 'DRAW', 'LOSE', null];
   const DX_STARS = [
     null,
     '✦ - 85%',
@@ -411,11 +411,7 @@ type Cache = {
     const map = createMap(SYNC_TYPES, reverse);
     rows.forEach((row) => {
       const sync = getSyncStatus(row, isFriendScore);
-      try {
-        map.get(sync).push(row);
-      } catch (ex) {
-        console.error(`Unknown sync status: ${sync}`, row);
-      }
+      (map.get(sync) ?? map.get(null))?.push(row);
     });
     return createRowsWithSection(map, SectionHeadStyle.Default, rows.length);
   }
@@ -435,7 +431,7 @@ type Cache = {
     const map = createMap(VS_RESULTS, reverse);
     rows.forEach((row) => {
       const res = getVsResult(row);
-      map.get(res)?.push(row);
+      (map.get(res) ?? map.get(null))?.push(row);
     });
     return createRowsWithSection(map, SectionHeadStyle.Default, rows.length);
   }
@@ -815,6 +811,7 @@ type Cache = {
     const gameRegion = getGameRegionFromOrigin(d.location.origin);
     const songDb = await loadSongDatabase(gameVer, gameRegion);
     console.log(songDb);
+    cache.songDb = songDb;
     const rows = Array.from(getScoreRows());
     for (const row of rows) {
       const name = getSongName(row);
@@ -823,8 +820,15 @@ type Cache = {
         const idx = getSongIdx(row);
         if (idx) {
           // idx is only available on self score page
-          const genre = await fetchSongGenre(idx);
-          const props = songDb.getSongProperties(name, genre, ChartType.STANDARD);
+          let genre = '';
+          try {
+            genre = await fetchSongGenre(idx);
+          } catch (err) {
+            console.warn(`Failed to load genre for song idx ${idx}`, err);
+          }
+          const props = genre
+            ? songDb.getSongProperties(name, genre, ChartType.STANDARD)
+            : null;
           saveInLv(row, coalesceInLv(gameVer, row, lvIndex, props));
         } else {
           saveInLv(row, coalesceInLv(gameVer, row, lvIndex));
@@ -837,7 +841,6 @@ type Cache = {
     console.log('enabling internal level sort');
     createOption(SortBy.InLvAsc, false);
     createOption(SortBy.InLvDes, false);
-    cache.songDb = songDb;
   }
 
   // main

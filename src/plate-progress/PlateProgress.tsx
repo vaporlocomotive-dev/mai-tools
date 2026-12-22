@@ -58,6 +58,8 @@ export function PlateProgress(props: Props) {
       return;
     }
 
+    setVersionInfo(null);
+    setError(null);
     let cancelled = false;
     fetch(`${BASE_URL}/${region}${selectedVersion}.json`)
       .then(async (res) => {
@@ -66,7 +68,9 @@ export function PlateProgress(props: Props) {
         }
         if (res.ok) {
           const info = await res.json();
-          console.log(info);
+          if (cancelled) {
+            return;
+          }
           const sanitized = sanitizeVersionInfo(info, region, latestVersion);
           if (sanitized) {
             setVersionInfo(sanitized);

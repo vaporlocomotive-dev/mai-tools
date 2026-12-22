@@ -17,7 +17,7 @@ export function getSongIdx(row: HTMLElement): string {
   if (!form.length) {
     return null;
   }
-  return (form[0].elements.namedItem('idx') as HTMLInputElement).value;
+  return (form[0].elements.namedItem('idx') as HTMLInputElement | null)?.value ?? null;
 }
 
 export function getSongNickname(name: string, genre?: string) {
@@ -83,7 +83,7 @@ export async function fetchSongGenre(idx: string): Promise<string> {
 }
 
 export function getSongGenreFromImg(songName: string, imgSrc: string): string {
-  if (songName !== 'Link') {
+  if (songName !== 'Link' || !imgSrc) {
     return '';
   }
   return imgSrc.includes('e90f79d9dcff84df') ? 'niconico' : 'maimai';

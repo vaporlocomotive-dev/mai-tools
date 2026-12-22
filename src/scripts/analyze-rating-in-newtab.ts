@@ -226,6 +226,8 @@ declare global {
       const playCountDiv = document.querySelector('.m_5.t_r.f_12');
       if (playCountDiv) {
         playCountDiv.insertAdjacentElement('afterbegin', analyzeSpan);
+      } else {
+        profileBlock.append(analyzeSpan);
       }
     } else {
       // If we are at /maimai-mobile/home/, comment block should exist.

@@ -1,7 +1,7 @@
 import {useEffect} from 'react';
 
 import {LangSwitcher} from '../common/components/LangSwitcher';
-import {getInitialLanguage, Language} from '../common/lang';
+import {applyDocumentLanguage, getInitialLanguage, Language} from '../common/lang';
 import {LangContext} from '../common/lang-react';
 import {Bookmarklets} from './Bookmarklets';
 import {OtherTools} from './OtherTools';
@@ -16,8 +16,9 @@ export const RootComponent = () => {
   const lang = getInitialLanguage();
   const messages = UIMessages[lang];
   useEffect(() => {
+    applyDocumentLanguage(lang);
     document.title = messages.pageTitle;
-  }, [lang]);
+  }, [lang, messages.pageTitle]);
 
   return (
     <LangContext.Provider value={lang}>

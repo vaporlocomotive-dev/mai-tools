@@ -1,4 +1,4 @@
-import {SyntheticEvent, useCallback, useEffect, useState} from 'react';
+import {SyntheticEvent, useCallback, useMemo} from 'react';
 
 import {ChartRecord} from '../../common/chart-record';
 import {GameRegion} from '../../common/game-region';
@@ -84,12 +84,7 @@ export function ShareRating(props: {
   songDb: SongDatabase;
 }) {
   const {gameRegion, gameVer, ratingData, songDb} = props;
-  const [encodedSongImages, setEncodedSongImages] = useState<string>('');
-  const [encodedChartTypes, setEncodedChartTypes] = useState<string>('');
-  const [encodedDifficulties, setEncodedDifficulties] = useState<string>('');
-  const [encodedAchievements, setEncodedAchievements] = useState<string>('');
-
-  useEffect(() => {
+  const encoded = useMemo(() => {
     const topRecords = ratingData.newChartRecords
       .slice(0, ratingData.newTopChartsCount)
       .concat(ratingData.oldChartRecords.slice(0, ratingData.oldTopChartsCount));
@@ -100,25 +95,27 @@ export function ShareRating(props: {
 
     if (songProps.length < topRecords.length) {
       // We can only create URL if we have ico for every song.
-      setEncodedSongImages('');
-      setEncodedChartTypes('');
-      setEncodedDifficulties('');
-      setEncodedAchievements('');
-      return;
+      return {
+        songImages: '',
+        chartTypes: '',
+        difficulties: '',
+        achievements: '',
+      };
     }
 
-    setEncodedSongImages(songProps.map((sp) => sp.ico).join('_'));
-    setEncodedChartTypes(
-      topRecords
+    return {
+      songImages: songProps.map((sp) => sp.ico).join('_'),
+      chartTypes: topRecords
         .map<number>(
           // Encode chart type in lower 2 bits, AP status in 3rd bit
           (rec) => rec.chartType | (rec.fcap?.includes('AP') ? 4 : 0),
         )
         .join(''),
-    );
-    setEncodedDifficulties(topRecords.map((rec) => rec.difficulty).join(''));
-    setEncodedAchievements(topRecords.map((res) => res.achievement).join('_'));
+      difficulties: topRecords.map((rec) => rec.difficulty).join(''),
+      achievements: topRecords.map((res) => res.achievement).join('_'),
+    };
   }, [ratingData, songDb]);
+  const {songImages: encodedSongImages, chartTypes: encodedChartTypes, difficulties: encodedDifficulties, achievements: encodedAchievements} = encoded;
 
   const downloadAllPlayerScores = useCallback(
     (evt: SyntheticEvent) => {

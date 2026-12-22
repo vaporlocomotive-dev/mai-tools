@@ -2,6 +2,7 @@ import {SyntheticEvent, useCallback, useState} from 'react';
 
 import {Language} from '../common/lang';
 import {useLanguage} from '../common/lang-react';
+import {LATEST_VERSION, GameVersion} from '../common/game-version';
 import {getRankDefinitions} from '../common/rank-functions';
 import {getRating} from '../common/rating-functions';
 import {CommonMessages} from '../rating-calculator/common-messages';
@@ -59,28 +60,32 @@ const RankFactorRow = (props: RankFactorRowProps) => {
   );
 };
 
-export const MultiplierTable = () => {
+export const MultiplierTable = ({gameVer = LATEST_VERSION}: {gameVer?: GameVersion}) => {
   const rankDefs = getRankDefinitions();
   const stopIndex = rankDefs.findIndex((r) => r.title === MIN_RANK_OPTION) + 1;
   const lang = useLanguage();
   const messages = MessagesByLang[lang];
   const commonMessages = CommonMessages[lang];
 
-  const [level, setLevel] = useState(13);
-  const [achv, setAchv] = useState(100);
-  const handleLevelChange = useCallback((evt: SyntheticEvent<HTMLInputElement>) => {
-    const value = parseFloat(evt.currentTarget.value);
-    if (!isNaN(value)) {
-      setLevel(value);
+  const [levelInput, setLevelInput] = useState('13');
+  const [achvInput, setAchvInput] = useState('100');
+  const parsePositive = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!/^\d+(?:\.\d+)?$/.test(trimmed)) {
+      return 0;
     }
+    const value = Number(trimmed);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  };
+  const level = parsePositive(levelInput);
+  const achv = parsePositive(achvInput);
+  const handleLevelChange = useCallback((evt: SyntheticEvent<HTMLInputElement>) => {
+    setLevelInput(evt.currentTarget.value);
   }, []);
   const handleAchvChange = useCallback((evt: SyntheticEvent<HTMLInputElement>) => {
-    const value = parseFloat(evt.currentTarget.value);
-    if (!isNaN(value)) {
-      setAchv(value);
-    }
+    setAchvInput(evt.currentTarget.value);
   }, []);
-  const rating = getRating(level, achv);
+  const rating = getRating(level, achv, gameVer);
 
   return (
     <div className="quickLookup">
@@ -96,10 +101,20 @@ export const MultiplierTable = () => {
         <tbody>
           <tr>
             <td>
-              <input name="level" onChange={handleLevelChange} defaultValue={level}></input>
+              <input
+                name="level"
+                aria-label={commonMessages.level}
+                onChange={handleLevelChange}
+                value={levelInput}
+              ></input>
             </td>
             <td>
-              <input name="achv" onChange={handleAchvChange} defaultValue={achv}></input>
+              <input
+                name="achv"
+                aria-label={messages.achievement}
+                onChange={handleAchvChange}
+                value={achvInput}
+              ></input>
             </td>
             <td>{Math.floor(rating)}</td>
           </tr>
@@ -121,7 +136,7 @@ export const MultiplierTable = () => {
           {rankDefs.slice(0, stopIndex).map((r, idx) => (
             <RankFactorRow
               key={idx}
-              values={[r.title, r.minAchv, r.factor, Math.floor(getRating(level, r.minAchv))]}
+              values={[r.title, r.minAchv, r.factor, Math.floor(getRating(level, r.minAchv, gameVer))]}
             />
           ))}
         </tbody>

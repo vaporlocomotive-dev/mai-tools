@@ -107,6 +107,10 @@ export class MagicApi {
       },
       () => this.fetchMagic(gameVer).catch<SongProperties[]>(() => []),
     );
+    if (!Array.isArray(songs)) {
+      expireCache(CACHE_KEY_PREFIX + gameVer);
+      return [];
+    }
     if (!songs.length) {
       expireCache(CACHE_KEY_PREFIX + gameVer);
     }

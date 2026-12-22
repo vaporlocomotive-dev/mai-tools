@@ -18,7 +18,7 @@ const DIFFICULTY_TEXT = ['BASIC', 'ADVANCED', 'EXPERT', 'MASTER', 'Re:MASTER', '
 const DIFFICULTY_SHORT_TEXT = ['BAS', 'ADV', 'EXP', 'MAS', 'ReM', 'UTG'];
 
 export function getDifficultyName(diff: Difficulty): string {
-  return DIFFICULTY_TEXT[diff];
+  return DIFFICULTY_TEXT[diff] ?? '';
 }
 
 export function getDifficultyNameForDxRatingNet(d: Difficulty): string {
@@ -48,9 +48,13 @@ export function getDifficultyShortName(diff: Difficulty): string {
   return DIFFICULTY_SHORT_TEXT[diff];
 }
 
-export function getDifficultyByName(cn: string): Difficulty {
-  const diff = DIFFICULTY_TEXT.indexOf(cn.toUpperCase());
-  return diff < 0 ? Difficulty.ReMASTER : diff;
+export function getDifficultyByName(cn: string): Difficulty | null {
+  const normalized = cn.toUpperCase();
+  const diff = DIFFICULTY_TEXT.findIndex((name) => name.toUpperCase() === normalized);
+  if (diff >= 0) {
+    return diff;
+  }
+  return normalized === 'REMASTER' ? Difficulty.ReMASTER : null;
 }
 
 export function getDifficultyForRecord(row: HTMLElement): Difficulty | null {

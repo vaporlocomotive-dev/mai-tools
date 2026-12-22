@@ -2,6 +2,8 @@ import {memo, useCallback, useMemo, useState} from 'react';
 
 import {ChartRecord} from '../../common/chart-record';
 import {GameVersion} from '../../common/game-version';
+import {Language} from '../../common/lang';
+import {useLanguage} from '../../common/lang-react';
 import {getOfficialLevel} from '../../common/level-helper';
 import {compareNumber} from '../../common/number-helper';
 import {getRankDistribution, getRankMap} from '../rank-distribution';
@@ -10,6 +12,21 @@ import {RankDistributionHeadRow} from './RankDistributionHeadRow';
 
 const LEVEL_RANK_CELL_BASE_CLASSNAME = 'levelRankCell';
 const LEVEL_RANK_CELL_CLASSNAMES = ['officialLevelCell'];
+
+const MessagesByLang = {
+  [Language.en_US]: {
+    showDetailedLevels: 'Show detailed levels',
+    hideDetailedLevels: 'Hide detailed levels',
+  },
+  [Language.zh_TW]: {
+    showDetailedLevels: '顯示詳細定數',
+    hideDetailedLevels: '隱藏詳細定數',
+  },
+  [Language.ko_KR]: {
+    showDetailedLevels: '상세 상수 표시',
+    hideDetailedLevels: '상세 상수 숨기기',
+  },
+};
 
 function getRecordsPerLevel(
   records: ReadonlyArray<ChartRecord>,
@@ -40,7 +57,12 @@ interface Props {
 
 export const LevelRankDistribution = memo(({gameVer, chartRecords, topChartsCount}: Props) => {
   const [showMore, setShowMore] = useState<boolean>();
-  const topRecords = chartRecords.slice(0, topChartsCount);
+  const lang = useLanguage();
+  const messages = MessagesByLang[lang];
+  const topRecords = useMemo(
+    () => chartRecords.slice(0, topChartsCount),
+    [chartRecords, topChartsCount],
+  );
   const includeAllPerfect = gameVer >= GameVersion.CiRCLE;
   const ranks = Array.from(getRankMap(topRecords, includeAllPerfect).keys());
   const recordsPerLevel = useMemo(
@@ -59,7 +81,13 @@ export const LevelRankDistribution = memo(({gameVer, chartRecords, topChartsCoun
     [showMore],
   );
   const firstCell = (
-    <button className="expandRatingOverview" onClick={toggleShowMore}>
+    <button
+      type="button"
+      className="expandRatingOverview"
+      aria-expanded={Boolean(showMore)}
+      aria-label={showMore ? messages.hideDetailedLevels : messages.showDetailedLevels}
+      onClick={toggleShowMore}
+    >
       {showMore ? '－' : '＋'}
     </button>
   );

@@ -1,7 +1,7 @@
 import {SyntheticEvent, useCallback, useEffect, useMemo, useState} from 'react';
 
 import {LangSwitcher} from '../common/components/LangSwitcher';
-import {getInitialLanguage, Language} from '../common/lang';
+import {applyDocumentLanguage, getInitialLanguage, Language} from '../common/lang';
 import {LangContext} from '../common/lang-react';
 import {QueryParam} from '../common/query-params';
 import {DxAchvDetails} from './DxAchvDetails';
@@ -64,8 +64,9 @@ export const DxAchievementCalculator = () => {
   const messages = MessagesByLang[lang];
 
   useEffect(() => {
+    applyDocumentLanguage(lang);
     document.title = messages.title;
-  }, [messages.title]);
+  }, [lang, messages.title]);
 
   const initialState = useMemo(
     () => getInitialStateFromQueryParams(new URLSearchParams(location.search)),
@@ -90,11 +91,13 @@ export const DxAchievementCalculator = () => {
 
   const getUrlForCurrentInput = useCallback(() => {
     const params = new URLSearchParams({
-      [QueryParam.Achievement]: finaleAchv.toFixed(2),
-      [QueryParam.BreakScore]: breakScore.toString(),
+      [QueryParam.Achievement]: finaleAchv.toString(),
       [QueryParam.TotalScore]: totalScore.toString(),
       [QueryParam.BreakJudgement]: breakJudgements.join('-'),
     });
+    if (breakScore >= 0) {
+      params.set(QueryParam.BreakScore, breakScore.toString());
+    }
     appendCurrentLangParam(params);
     return '?' + params.toString();
   }, [finaleAchv, totalScore, breakScore, breakJudgements]);
@@ -102,20 +105,18 @@ export const DxAchievementCalculator = () => {
   const handleChangeFinaleAchv = useCallback(
     (evt: SyntheticEvent<HTMLInputElement>) => {
       const achv = parseFloat(evt.currentTarget.value);
-      if (achv > 0) {
-        setFinaleAchv(achv);
-      }
+      setFinaleAchv(Number.isFinite(achv) && achv > 0 ? achv : 0);
     },
     [setFinaleAchv],
   );
 
   const handleChangeTotalScore = useCallback(
     (evt: SyntheticEvent<HTMLInputElement>) => {
-      const value = parseInt(evt.currentTarget.value);
-      if (evt.currentTarget.name === 'totalScore' && value > 0) {
-        setTotalScore(value);
-      } else if (evt.currentTarget.name === 'breakScore' && value >= 0) {
-        setBreakScore(value);
+      const value = parseInt(evt.currentTarget.value, 10);
+      if (evt.currentTarget.name === 'totalScore') {
+        setTotalScore(Number.isFinite(value) && value > 0 ? value : 0);
+      } else if (evt.currentTarget.name === 'breakScore') {
+        setBreakScore(Number.isFinite(value) && value >= 0 ? value : -1);
       }
     },
     [setTotalScore, setBreakScore],
@@ -123,10 +124,14 @@ export const DxAchievementCalculator = () => {
 
   const handleChangeBreakJudgement = useCallback(
     (evt: SyntheticEvent<HTMLInputElement>) => {
-      const count = parseInt(evt.currentTarget.value);
-      if (count >= 0) {
-        const index = parseInt(evt.currentTarget.name.substring(6));
-        setBreakJudgements((prev) => prev.map((v, idx) => (idx === index ? count : v)));
+      const count = parseInt(evt.currentTarget.value, 10);
+      const index = parseInt(evt.currentTarget.name.substring(6), 10);
+      if (Number.isInteger(index) && index >= 0) {
+        setBreakJudgements((prev) =>
+          prev.map((v, idx) =>
+            idx === index ? (Number.isInteger(count) && count >= 0 ? count : 0) : v,
+          ),
+        );
       }
     },
     [setBreakJudgements],
@@ -144,23 +149,29 @@ export const DxAchievementCalculator = () => {
           </button>
         </div>
         <div>
-          <strong>{messages.finaleAchievement}</strong>
-          <br />
-          <input onChange={handleChangeFinaleAchv} defaultValue={initialFinaleAchvInput}></input>%
-        </div>
-        <div>
-          <strong>{messages.totalScore}</strong>
+          <label htmlFor="finaleAchv">{messages.finaleAchievement}</label>
           <br />
           <input
+            id="finaleAchv"
+            onChange={handleChangeFinaleAchv}
+            defaultValue={initialFinaleAchvInput}
+          ></input>%
+        </div>
+        <div>
+          <label htmlFor="totalScore">{messages.totalScore}</label>
+          <br />
+          <input
+            id="totalScore"
             name="totalScore"
             onChange={handleChangeTotalScore}
             defaultValue={initialTotalScoreInput}
           ></input>
         </div>
         <div>
-          <strong>{messages.breakScore}</strong>
+          <label htmlFor="breakScore">{messages.breakScore}</label>
           <br />
           <input
+            id="breakScore"
             name="breakScore"
             defaultValue={initialBreakScoreInput}
             onChange={handleChangeTotalScore}
@@ -171,9 +182,10 @@ export const DxAchievementCalculator = () => {
           <br />
           <div className="judgementInputRow">
             <div className="judgementInputCol perfectJudgement">
-              Perfect
+              <label htmlFor="break_0">Perfect</label>
               <br />
               <input
+                id="break_0"
                 className="noteCount"
                 name="break_0"
                 defaultValue={initialBreakJudgementsInput[0]}
@@ -181,9 +193,10 @@ export const DxAchievementCalculator = () => {
               ></input>
             </div>
             <div className="judgementInputCol greatJudgement">
-              Great
+              <label htmlFor="break_1">Great</label>
               <br />
               <input
+                id="break_1"
                 className="noteCount"
                 name="break_1"
                 defaultValue={initialBreakJudgementsInput[1]}
@@ -191,9 +204,10 @@ export const DxAchievementCalculator = () => {
               ></input>
             </div>
             <div className="judgementInputCol goodJudgement">
-              Good
+              <label htmlFor="break_2">Good</label>
               <br />
               <input
+                id="break_2"
                 className="noteCount"
                 defaultValue={initialBreakJudgementsInput[2]}
                 name="break_2"
@@ -201,9 +215,10 @@ export const DxAchievementCalculator = () => {
               ></input>
             </div>
             <div className="judgementInputCol missJudgement">
-              Miss
+              <label htmlFor="break_3">Miss</label>
               <br />
               <input
+                id="break_3"
                 className="noteCount"
                 name="break_3"
                 defaultValue={initialBreakJudgementsInput[3]}
@@ -297,7 +312,14 @@ function getInitialStateFromQueryParams(queryParams: URLSearchParams): InitialSt
   const rawAchv =
     queryParams.get(QueryParam.Achievement) || queryParams.get(QueryParam.AchievementOld) || '';
   const rawTotalScore = queryParams.get(QueryParam.TotalScore) || '';
-  const rawBreakScore = queryParams.get(QueryParam.BreakScore) || '';
+  const rawBreakScore = queryParams.get(QueryParam.BreakScore);
+  let initialBreakScoreInput = '';
+  let breakScore = -1;
+  if (rawBreakScore != null && rawBreakScore.trim() !== '') {
+    initialBreakScoreInput = rawBreakScore;
+    const parsed = parseInt(rawBreakScore, 10);
+    breakScore = Number.isFinite(parsed) && parsed >= 0 ? parsed : -1;
+  }
   const rawBreakJudgements = queryParams.get(QueryParam.BreakJudgement) || '';
   const breakJudgementTexts = rawBreakJudgements.split('-');
   // Fill missing judgements with '0' and trim extra judgements to ensure there are exactly 4 judgements.
@@ -313,8 +335,8 @@ function getInitialStateFromQueryParams(queryParams: URLSearchParams): InitialSt
     finaleAchv: parsePositiveFloat(rawAchv),
     initialTotalScoreInput: rawTotalScore,
     totalScore: parsePositiveInt(rawTotalScore),
-    initialBreakScoreInput: rawBreakScore,
-    breakScore: parsePositiveInt(rawBreakScore),
+    initialBreakScoreInput,
+    breakScore,
     initialBreakJudgementsInput: breakJudgementTexts,
     breakJudgements: breakJudgementNums,
   };

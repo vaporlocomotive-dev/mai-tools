@@ -17,6 +17,8 @@ const MessagesByLang = {
     newChartsRating: 'New Charts Rating',
     oldChartsRating: 'Old Charts Rating',
     grade: 'Grade',
+    showDetails: 'Show details',
+    hideDetails: 'Hide details',
   },
   [Language.zh_TW]: {
     analysisResult: '分析結果',
@@ -27,6 +29,8 @@ const MessagesByLang = {
     newChartsRating: '新譜面 Rating',
     oldChartsRating: '舊譜面 Rating',
     grade: '段位',
+    showDetails: '顯示詳細資訊',
+    hideDetails: '隱藏詳細資訊',
   },
   [Language.ko_KR]: {
     analysisResult: '분석결과',
@@ -37,6 +41,8 @@ const MessagesByLang = {
     newChartsRating: '신곡 레이팅',
     oldChartsRating: '구곡 레이팅',
     grade: '등급',
+    showDetails: '상세 정보 표시',
+    hideDetails: '상세 정보 숨기기',
   },
 };
 
@@ -114,7 +120,13 @@ export const RatingOverview = ({
             ? `${totalRating} / ${getDenominatorText(fullNewChartsRating + fullOldChartsRating)}`
             : totalRating}
         </span>
-        <button className="expandRatingOverview" onClick={toggleShowMore}>
+        <button
+          type="button"
+          className="expandRatingOverview"
+          aria-expanded={Boolean(showMore)}
+          aria-label={showMore ? messages.hideDetails : messages.showDetails}
+          onClick={toggleShowMore}
+        >
           {showMore ? '－' : '＋'}
         </button>
       </div>

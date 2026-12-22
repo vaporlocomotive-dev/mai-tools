@@ -88,7 +88,13 @@ export const MobileCreateManual = () => {
             <a href="#" onClick={copyLink} onTouchStart={setPageTitle} onContextMenu={setPageTitle}>
               {messages.chrome1}
             </a>
-            <input className="bookmarkletScript" ref={inputRef} value={BOOKMARKLET_LINK} readOnly />
+            <input
+              className="bookmarkletScript"
+              ref={inputRef}
+              value={BOOKMARKLET_LINK}
+              aria-label={messages.chrome1}
+              readOnly
+            />
           </li>
           <li>{messages.chrome2}</li>
           <li>{messages.chrome3}</li>

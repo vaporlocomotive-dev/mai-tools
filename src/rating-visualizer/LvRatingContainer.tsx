@@ -1,11 +1,13 @@
 import {memo, useCallback} from 'react';
 
+import {GameVersion} from '../common/game-version';
 import {RankDef} from '../common/rank-functions';
 import {LvLabel} from './LvLabel';
 import {LvRankRatingSegment} from './LvRankRatingSegment';
 
 interface LvRatingContainerProps {
   canZoomIn: boolean;
+  gameVer?: GameVersion;
   lvTitle: string;
   minLv: number;
   maxLv: number;
@@ -19,6 +21,7 @@ interface LvRatingContainerProps {
 export const LvRatingContainer = memo(
   ({
     canZoomIn,
+    gameVer,
     lvTitle,
     minLv,
     maxLv,
@@ -45,6 +48,7 @@ export const LvRatingContainer = memo(
               return (
                 <LvRankRatingSegment
                   key={rank.title}
+                  gameVer={gameVer}
                   minLv={minLv}
                   maxLv={maxLv}
                   minAchv={rank.minAchv}

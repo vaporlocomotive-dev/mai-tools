@@ -26,27 +26,32 @@ import {handleError} from '../common/util';
   // Enable right click
   d.body.oncontextmenu = null;
 
+  const loadScript = (name: string, loader: () => Promise<unknown>) => {
+    loader().catch((err) => console.warn(`Failed to load ${name}`, err));
+  };
   const path = d.location.pathname;
   if (path === PLAY_HISTORY_PATH) {
-    import('./recent-play-downloader');
+    loadScript('recent-play-downloader', () => import('./recent-play-downloader'));
   } else if (path.startsWith('/maimai-mobile/record/playlogDetail/')) {
-    import('./score-converter');
-    import('./play-record-helper');
+    loadScript('score-converter', () => import('./score-converter'));
+    loadScript('play-record-helper', () => import('./play-record-helper'));
   } else if (path.startsWith('/maimai-mobile/record/musicDetail/')) {
     removeScrollControl(d);
-    import('./song-detail-helper');
+    loadScript('song-detail-helper', () => import('./song-detail-helper'));
   } else if (path.startsWith('/maimai-mobile/record/music')) {
-    import('./score-sort');
+    loadScript('score-sort', () => import('./score-sort'));
   } else if (path.startsWith('/maimai-mobile/friend/')) {
-    import('./analyze-friend-rating-in-new-tab');
+    loadScript('analyze-friend-rating-in-new-tab', () =>
+      import('./analyze-friend-rating-in-new-tab'),
+    );
     if (path.startsWith('/maimai-mobile/friend/friendDetail/')) {
-      import('./score-download');
+      loadScript('score-download', () => import('./score-download'));
     }
     if (
       path.startsWith('/maimai-mobile/friend/friendGenreVs/battleStart/') ||
       path.startsWith('/maimai-mobile/friend/friendLevelVs/battleStart/')
     ) {
-      import('./score-sort');
+      loadScript('score-sort', () => import('./score-sort'));
     }
   } else if (
     path === '/maimai-mobile/home/' ||
@@ -54,12 +59,12 @@ import {handleError} from '../common/util';
     path === '/maimai-mobile/playerData/'
   ) {
     removeScrollControl(d);
-    import('./score-download');
-    import('./analyze-rating-in-newtab');
+    loadScript('score-download', () => import('./score-download'));
+    loadScript('analyze-rating-in-newtab', () => import('./analyze-rating-in-newtab'));
   } else if (
     path.startsWith('/maimai-mobile/photo/') ||
     path.startsWith('/maimai-mobile/playerData/photo/')
   ) {
-    import('./album-download-helper');
+    loadScript('album-download-helper', () => import('./album-download-helper'));
   }
 })(document);

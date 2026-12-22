@@ -54,6 +54,8 @@ jobs:
           done
 
       - name: Run post-build bundle tests
+        env:
+          MAI_TOOLS_REQUIRE_BUILD: '1'
         run: node --test tests/security.test.mjs tests/bugs-r5.test.mjs
 
       - name: Upload Artifact
