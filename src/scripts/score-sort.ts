@@ -527,10 +527,16 @@ type Cache = {
         sortedRows = sortRowsByLevel(rows, false);
         break;
       case SortBy.InLvDes:
-        sortedRows = sortRowsByInLv(cache.songDb!!.gameVer, rows, true);
+        if (!cache.songDb) {
+          return;
+        }
+        sortedRows = sortRowsByInLv(cache.songDb.gameVer, rows, true);
         break;
       case SortBy.InLvAsc:
-        sortedRows = sortRowsByInLv(cache.songDb!!.gameVer, rows, false);
+        if (!cache.songDb) {
+          return;
+        }
+        sortedRows = sortRowsByInLv(cache.songDb.gameVer, rows, false);
         break;
       case SortBy.DxStarAsc:
         sortedRows = sortRowsByDxStar(rows, false);
@@ -541,7 +547,7 @@ type Cache = {
       default:
         return;
     }
-    if (!sortedRows.length) {
+    if (!sortedRows.length || !screwBlocks.length) {
       return;
     }
     for (let i = 1; i < screwBlocks.length; i++) {
@@ -696,6 +702,8 @@ type Cache = {
       setTimeout(updateDxStarSummary, 0);
     }
 
+    d.getElementById('maiToolsSummaryTable')?.remove();
+    summaryTable.id = 'maiToolsSummaryTable';
     vsResultBlock.insertAdjacentElement('afterend', summaryTable);
   }
 

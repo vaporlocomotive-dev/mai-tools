@@ -18,7 +18,7 @@ import {fetchAllSongs, getPostMessageFunc, handleError} from '../common/util';
 
 declare global {
   interface Window {
-    ratingCalcMsgListener?: (evt: MessageEvent) => void;
+    friendRatingCalcMsgListener?: (evt: MessageEvent) => void;
   }
 }
 
@@ -70,8 +70,10 @@ type FriendInfo = {
       [QueryParam.GameRegion]: region,
       [QueryParam.GameVersion]: gameVer.toString(),
       [QueryParam.FriendIdx]: friend.idx,
-      [QueryParam.PlayerName]: friend.name,
     });
+    if (friend.name) {
+      queryParams.set(QueryParam.PlayerName, friend.name);
+    }
     let analyzeSpan = (friend.page === FriendPage.FRIEND_VS ? document : container).querySelector(
       '.analyzeSpan'
     ) as HTMLSpanElement;
@@ -196,10 +198,10 @@ type FriendInfo = {
         }
       });
     }
-    if (window.ratingCalcMsgListener) {
-      window.removeEventListener('message', window.ratingCalcMsgListener);
+    if (window.friendRatingCalcMsgListener) {
+      window.removeEventListener('message', window.friendRatingCalcMsgListener);
     }
-    window.ratingCalcMsgListener = (
+    window.friendRatingCalcMsgListener = (
       evt: MessageEvent<{action: string; payload?: string | number}>
     ) => {
       if (!isAllowedIncomingMessage(evt)) {
@@ -231,7 +233,7 @@ type FriendInfo = {
         }
       }
     };
-    window.addEventListener('message', window.ratingCalcMsgListener);
+    window.addEventListener('message', window.friendRatingCalcMsgListener);
   }
 
   main().catch((err) => console.warn(err));

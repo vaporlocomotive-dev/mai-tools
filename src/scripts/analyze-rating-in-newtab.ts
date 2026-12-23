@@ -70,7 +70,7 @@ declare global {
     return rows
       .map((row) => getChartRecordFromPlayRecordRow(row, songDb))
       .filter((r) => {
-        if (r.difficulty === Difficulty.UTAGE) {
+        if (r.difficulty == null || r.difficulty === Difficulty.UTAGE) {
           return false;
         }
         // When multiple records of one chart exist, keep the most recent one
@@ -102,7 +102,14 @@ declare global {
         continue;
       }
       const songName = getSongName(row);
-      const genre = songName === 'Link' ? await fetchSongGenre(idx) : '';
+      let genre = '';
+      if (songName === 'Link') {
+        try {
+          genre = await fetchSongGenre(idx);
+        } catch (err) {
+          console.warn('Failed to fetch Link genre on rating page', err);
+        }
+      }
       const difficulty = getChartDifficulty(row);
       if (difficulty == null) {
         continue;
@@ -116,6 +123,9 @@ declare global {
       }
       const level = -getMinConstant(songDb.gameVer, getChartLevel(row));
       const achievement = getAchievement(row, false);
+      if (!achievement || isNaN(achievement)) {
+        continue;
+      }
       records.push({
         songName,
         genre,

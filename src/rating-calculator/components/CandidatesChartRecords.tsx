@@ -229,6 +229,7 @@ export const CandidateChartRecords = ({
       <div>
         <select
           className="candidateLvSelect"
+          aria-label={messages.level}
           value={resolvedLevelToShow?.title || '--'}
           onChange={selectLv}
         >
@@ -244,6 +245,7 @@ export const CandidateChartRecords = ({
         {minorLvs.length ? (
           <select
             className="candidateMinorLvSelect"
+            aria-label={`${messages.level} (${resolvedLevelToShow.title})`}
             value={resolvedMinorLvToShow == null ? '--' : resolvedMinorLvToShow.toFixed(1)}
             onChange={selectMinorLv}
           >

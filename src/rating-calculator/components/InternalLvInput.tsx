@@ -84,7 +84,7 @@ export function parseInternalLvInput(input: string): Partial<SongProperties>[] {
         return null;
       }
 
-      const difficulty = getDifficultyFromShortName(parts[2]);
+      const difficulty = getDifficultyFromShortName(parts[2].trim());
       if (difficulty < 0 || difficulty > Difficulty.ReMASTER) {
         console.warn(`"${line}" contains invalid difficulty "${parts[2]}"`);
         return null;

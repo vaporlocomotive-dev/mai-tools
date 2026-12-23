@@ -1,4 +1,4 @@
-import {memo, useCallback, useEffect, useMemo, useState} from 'react';
+import {memo, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {LangSwitcher} from '../common/components/LangSwitcher';
 import {GameVersion, validateGameVersion} from '../common/game-version';
@@ -66,9 +66,33 @@ export const RootComponent = memo(() => {
   const ranksEndIndex = foundRankIdx >= 0 ? foundRankIdx : allRanks.findIndex((r) => r.title === 'SS');
   const ranks = allRanks.slice(0, ranksEndIndex + 1);
 
+  const rootRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     updateDocumentTitle(lang);
   }, [lang]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const optionsEl = root?.querySelector('.optionsContainer') as HTMLElement | null;
+    if (!root || !optionsEl) {
+      return;
+    }
+    const syncOptionsHeight = () => {
+      const h = Math.ceil(optionsEl.getBoundingClientRect().height);
+      if (h > 0) {
+        root.style.setProperty('--options-height', `${h}px`);
+      }
+    };
+    syncOptionsHeight();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(syncOptionsHeight);
+      observer.observe(optionsEl);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', syncOptionsHeight);
+    return () => window.removeEventListener('resize', syncOptionsHeight);
+  }, [lang, heightUnit, minLv, maxLv, minRank, tableDisplay]);
 
   const handleChangeHeightUnit = useCallback(
     (unit: number) => {
@@ -106,7 +130,7 @@ export const RootComponent = memo(() => {
 
   return (
     <LangContext.Provider value={lang}>
-      <div className="ratingVisualizer">
+      <div className="ratingVisualizer" ref={rootRef}>
         <OptionsInput
           heightUnit={heightUnit}
           maxLv={maxLv}

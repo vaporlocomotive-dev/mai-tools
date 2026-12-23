@@ -20,6 +20,11 @@
   font-weight: bold;
 }
 
+.songRecordTableContainer {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
 .songRecordTableContainer.hidden {
   margin-bottom: 0;
 }

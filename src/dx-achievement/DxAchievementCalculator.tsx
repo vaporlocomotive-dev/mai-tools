@@ -153,6 +153,7 @@ export const DxAchievementCalculator = () => {
           <br />
           <input
             id="finaleAchv"
+            inputMode="decimal"
             onChange={handleChangeFinaleAchv}
             defaultValue={initialFinaleAchvInput}
           ></input>%
@@ -163,6 +164,7 @@ export const DxAchievementCalculator = () => {
           <input
             id="totalScore"
             name="totalScore"
+            inputMode="numeric"
             onChange={handleChangeTotalScore}
             defaultValue={initialTotalScoreInput}
           ></input>
@@ -173,6 +175,7 @@ export const DxAchievementCalculator = () => {
           <input
             id="breakScore"
             name="breakScore"
+            inputMode="numeric"
             defaultValue={initialBreakScoreInput}
             onChange={handleChangeTotalScore}
           ></input>
@@ -188,6 +191,7 @@ export const DxAchievementCalculator = () => {
                 id="break_0"
                 className="noteCount"
                 name="break_0"
+                inputMode="numeric"
                 defaultValue={initialBreakJudgementsInput[0]}
                 onChange={handleChangeBreakJudgement}
               ></input>
@@ -199,6 +203,7 @@ export const DxAchievementCalculator = () => {
                 id="break_1"
                 className="noteCount"
                 name="break_1"
+                inputMode="numeric"
                 defaultValue={initialBreakJudgementsInput[1]}
                 onChange={handleChangeBreakJudgement}
               ></input>
@@ -209,6 +214,7 @@ export const DxAchievementCalculator = () => {
               <input
                 id="break_2"
                 className="noteCount"
+                inputMode="numeric"
                 defaultValue={initialBreakJudgementsInput[2]}
                 name="break_2"
                 onChange={handleChangeBreakJudgement}
@@ -221,6 +227,7 @@ export const DxAchievementCalculator = () => {
                 id="break_3"
                 className="noteCount"
                 name="break_3"
+                inputMode="numeric"
                 defaultValue={initialBreakJudgementsInput[3]}
                 onChange={handleChangeBreakJudgement}
               ></input>

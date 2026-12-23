@@ -188,7 +188,10 @@ enum Column {
   ) {
     const tr = ce('tr');
     tr.classList.add(SCORE_RECORD_ROW_CLASSNAME);
-    tr.classList.add(getDifficultyClassName(record.difficulty));
+    const diffClass = getDifficultyClassName(record.difficulty);
+    if (diffClass) {
+      tr.classList.add(diffClass);
+    }
     columns.forEach((col) => {
       const cell = tableBodyCellRenderer[col](record, songDb);
       cell.classList.add(SCORE_RECORD_CELL_BASE_CLASSNAME);
@@ -250,11 +253,15 @@ enum Column {
     return {dates: selectedDates, showAll: showAllRecords, olderFirst};
   }
 
+  function getPlayDateKey(date: Date): string {
+    return Number.isNaN(date.getTime()) ? 'unknown' : formatDate(date).split(' ')[0];
+  }
+
   function filterRecords(allRecords: ReadonlyArray<PlayRecord>, options: Options): PlayRecord[] {
     let records = allRecords.slice();
     if (options.dates) {
       records = records.filter((r) => {
-        return options.dates.has(formatDate(r.date).split(' ')[0]);
+        return options.dates.has(getPlayDateKey(r.date));
       });
     }
     if (options.showAll) {
@@ -370,14 +377,22 @@ enum Column {
       snackbarContainer.append(snackbar);
     }
 
+    let fadeTimer: ReturnType<typeof setTimeout> | undefined;
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
     copyTextBtn.addEventListener('click', (evt) => {
       onClick(evt);
       d.execCommand('copy');
+      if (fadeTimer !== undefined) {
+        clearTimeout(fadeTimer);
+      }
+      if (hideTimer !== undefined) {
+        clearTimeout(hideTimer);
+      }
       snackbarContainer.style.display = 'block';
       snackbar.style.opacity = '1';
-      setTimeout(() => {
+      fadeTimer = setTimeout(() => {
         snackbar.style.opacity = '0';
-        setTimeout(() => {
+        hideTimer = setTimeout(() => {
           snackbarContainer.style.display = 'none';
         }, 500);
       }, 4000);
@@ -419,7 +434,7 @@ enum Column {
     insertBefore: HTMLElement
   ) {
     const playDates = allRecords.reduce((s, r) => {
-      s.add(formatDate(r.date).split(' ')[0]);
+      s.add(getPlayDateKey(r.date));
       return s;
     }, new Set<string>());
 
@@ -455,6 +470,9 @@ enum Column {
 
     const btn = createCopyButton(() => {
       const selection = window.getSelection();
+      if (!selection) {
+        return;
+      }
       const range = d.createRange();
       range.selectNodeContents(tbody);
       selection.removeAllRanges();
