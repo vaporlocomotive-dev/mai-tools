@@ -58,7 +58,7 @@ body {
 
 .lvLabel {
   position: sticky;
-  top: 45px;
+  top: var(--options-height, 70px);
   width: calc(100% + 5px);
   z-index: 30;
 }
@@ -225,7 +225,7 @@ body {
     height: auto;
   }
   .lvLabel {
-    top: 70px;
+    top: var(--options-height, 114px);
   }
   .lvLabelButton {
     transform: rotateZ(90deg);

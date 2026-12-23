@@ -260,17 +260,23 @@ import {loadSongDatabase} from '../common/song-props';
   }
 
   function formatRecord(gameVer: GameVersion, r: FullChartRecord, fields: Field[]): string {
-    return fields.map((f) => FIELD_GETTER[f](r, gameVer)).join('\t');
+    return fields
+      .map((f) => String(FIELD_GETTER[f](r, gameVer)).replace(/[\t\r\n]+/g, ' '))
+      .join('\t');
   }
 
   async function handleStartDownload(evt: Event) {
     evt.preventDefault();
+    const container = cache.div;
     const fetchBtn =
       typeof HTMLButtonElement !== 'undefined' && evt.currentTarget instanceof HTMLButtonElement
         ? evt.currentTarget
         : null;
-    const textarea = document.getElementById('outputText') as HTMLTextAreaElement | null;
-    const fetchStatus = document.querySelector('.fetchStatus') as HTMLElement | null;
+    const textarea = (container?.querySelector('#outputText') ??
+      document.getElementById('outputText')) as HTMLTextAreaElement | null;
+    const fetchStatus = (container?.querySelector('.fetchStatus') ??
+      document.querySelector('.fetchStatus')) as HTMLElement | null;
+    const isStale = () => container != null && cache.div !== container;
     if (fetchBtn) {
       fetchBtn.disabled = true;
     }
@@ -278,6 +284,9 @@ import {loadSongDatabase} from '../common/song-props';
       const gameVer = await fetchGameVersion(d.body);
       const gameRegion = getGameRegionFromOrigin(d.location.origin);
       const songDb = await loadSongDatabase(gameVer, gameRegion);
+      if (isStale()) {
+        return;
+      }
 
       if (cache.scores == null) {
         if (textarea) {
@@ -286,6 +295,9 @@ import {loadSongDatabase} from '../common/song-props';
         let scores: FullChartRecord[] = [];
         try {
           for (const difficulty of DIFFICULTIES) {
+            if (isStale()) {
+              return;
+            }
             if (textarea) {
               textarea.value += statusText(LANG, difficulty, false) + '\n';
             }
@@ -297,9 +309,12 @@ import {loadSongDatabase} from '../common/song-props';
           }
         } catch (err) {
           console.warn(err);
-          if (textarea) {
+          if (!isStale() && textarea) {
             textarea.value += friendIdx ? UIString.pleaseFavoriteFriend : err;
           }
+          return;
+        }
+        if (isStale()) {
           return;
         }
         cache.scores = scores;
@@ -316,7 +331,7 @@ import {loadSongDatabase} from '../common/song-props';
       }
     } catch (err) {
       console.warn(err);
-      if (textarea) {
+      if (!isStale() && textarea) {
         textarea.value += String(err);
       }
     } finally {

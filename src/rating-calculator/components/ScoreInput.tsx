@@ -30,13 +30,12 @@ const MessagesByLang = {
     invalidScoreFormat: '成績資料格式不正確，應為紀錄陣列。',
     fileReadError: '讀取檔案失敗。',
   },
-  // TODO: update Korean translation
   [Language.ko_KR]: {
     scoreInputHeading: '플레이 기록',
-    scoreInputDescPrefix: '아래 칸은 "',
+    scoreInputDescPrefix: '',
     bookmarketLinkLabel: 'maimai 북마크',
     scoreInputDescSuffix:
-      '의 "내 디럭스 레이팅 분석하기" 또는 "친구 디럭스 레이팅 분석하기"를 사용해서 채워주세요.',
+      '의 "내 디럭스 레이팅 분석하기" 또는 "친구 디럭스 레이팅 분석하기"를 사용해 점수를 가져와주세요.',
     importFromFile: 'JSON 파일에서 가져오기',
     uploadFile: '파일 선택',
     invalidJson: 'JSON 파일이 올바르지 않습니다. 올바른 JSON 파일을 선택해 주세요.',
@@ -54,7 +53,9 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
   const commonMessages = CommonMessages[lang];
   const messages = MessagesByLang[lang];
   const [showInput, setShowInput] = useState(false);
-  const [fileError, setFileError] = useState<string | null>(null);
+  const [fileError, setFileError] = useState<
+    'invalidJson' | 'invalidScoreFormat' | 'fileReadError' | null
+  >(null);
   const handleRadioChange = useCallback((evt: SyntheticEvent<HTMLInputElement>) => {
     setShowInput(evt.currentTarget.value === '1');
     setFileError(null);
@@ -75,11 +76,11 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
       reader.onload = (event) => {
         const data = event.target?.result;
         if (typeof data !== 'string') {
-          setFileError(messages.fileReadError);
+          setFileError('fileReadError');
           return;
         }
         if (data.trim().length === 0) {
-          setFileError(messages.invalidJson);
+          setFileError('invalidJson');
           return;
         }
 
@@ -88,13 +89,13 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
           parsed = JSON.parse(data);
         } catch {
           console.error('ScoreInput error: invalid JSON file!');
-          setFileError(messages.invalidJson);
+          setFileError('invalidJson');
           return;
         }
         const records = sanitizeChartRecords(parsed);
         if (!records || (Array.isArray(parsed) && parsed.length > 0 && records.length === 0)) {
           console.error('ScoreInput error: invalid score record format!');
-          setFileError(messages.invalidScoreFormat);
+          setFileError('invalidScoreFormat');
           return;
         }
 
@@ -103,12 +104,12 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
       };
       reader.onerror = () => {
         console.error('ScoreInput error: failed to read file!');
-        setFileError(messages.fileReadError);
+        setFileError('fileReadError');
       };
       reader.readAsText(file);
     };
     input.click();
-  }, [setPlayerScores, messages]);
+  }, [setPlayerScores]);
   return (
     <div className="w90">
       <h2 className="scoreInputHeading">{messages.scoreInputHeading}</h2>
@@ -145,7 +146,7 @@ export const ScoreInput = ({setPlayerScores}: Props) => {
       </div>
       {fileError != null && (
         <div className="error" role="alert">
-          {fileError}
+          {messages[fileError]}
         </div>
       )}
       <div className={showInput ? '' : 'hidden'}>

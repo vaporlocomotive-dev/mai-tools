@@ -59,11 +59,22 @@ function getPlayDate(row: HTMLElement) {
 
 function getSongName(row: HTMLElement) {
   try {
+    const titleElem = row.querySelector('.m_5.p_5.f_13') as HTMLElement | null;
+    if (!titleElem) {
+      return '';
+    }
+    const textNodes = Array.from(titleElem.childNodes)
+      .reverse()
+      .filter((node) => node.nodeType === 3);
+    const chosen =
+      textNodes.find((node) => (node.nodeValue ?? node.textContent ?? '').trim().length > 0) ??
+      textNodes[0];
+    if (!chosen) {
+      return '';
+    }
     return normalizeSongName(
-      Array.from((row.querySelector('.m_5.p_5.f_13') as HTMLElement).childNodes)
-        .reverse()
-        .find((node) => node instanceof Text)
-        .textContent.replace(FRONT_WHITESPACE_REGEX, '')
+      (chosen.nodeValue ?? chosen.textContent ?? '')
+        .replace(FRONT_WHITESPACE_REGEX, '')
         .replace(END_WHITESPACE_REGEX, ''),
     );
   } catch (e) {
@@ -80,11 +91,19 @@ function getSongImgSrc(row: HTMLElement): string {
 function getDifficulty(row: HTMLElement) {
   const recordBody = row.children[1];
   if (!recordBody) {
-    return Difficulty.BASIC;
+    return null;
   }
-  const cn = recordBody.className;
-  let diff = cn.substring(cn.indexOf('_') + 1, cn.lastIndexOf('_'));
-  return getDifficultyByName(diff);
+  const cn = recordBody.className || '';
+  const m = cn.match(/playlog_([a-z]+)_container/i);
+  if (m) {
+    return getDifficultyByName(m[1]);
+  }
+  const firstUnderscore = cn.indexOf('_');
+  const lastUnderscore = cn.lastIndexOf('_');
+  if (firstUnderscore < 0 || lastUnderscore <= firstUnderscore) {
+    return null;
+  }
+  return getDifficultyByName(cn.substring(firstUnderscore + 1, lastUnderscore));
 }
 
 function getAchievement(row: HTMLElement) {
@@ -172,7 +191,9 @@ export function getChartRecordFromPlayRecordRow(
   const genre = getSongGenreFromImg(songName, songImgSrc);
   const difficulty = getDifficulty(row);
   const props = songDb.getSongProperties(songName, genre, chartType);
-  const level = (difficulty !== Difficulty.UTAGE && props ? props.lv[difficulty] : 0) || 0;
+  const level =
+    (difficulty != null && difficulty !== Difficulty.UTAGE && props ? props.lv[difficulty] : 0) ||
+    0;
 
   return {
     songName,

@@ -10,6 +10,8 @@ body {
 
 select {
   width: 300px;
+  max-width: calc(100% - 10px);
+  box-sizing: border-box;
   font-size: 20px;
   margin: 5px;
 }

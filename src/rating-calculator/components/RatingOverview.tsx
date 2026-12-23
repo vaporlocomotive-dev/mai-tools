@@ -115,7 +115,7 @@ export const RatingOverview = ({
       <h2 id="outputHeading">{ratingData.playerName || messages.analysisResult}</h2>
       <div className="totalRatingRow">
         <span className="totalRating">
-          Rating：{' '}
+          Rating{messages.column}{' '}
           {showMore
             ? `${totalRating} / ${getDenominatorText(fullNewChartsRating + fullOldChartsRating)}`
             : totalRating}

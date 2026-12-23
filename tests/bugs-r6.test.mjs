@@ -564,8 +564,8 @@ test('R6-04: analyze-friend-rating-in-new-tab omits .analyzeSpan when [name=idx]
         assert.ok(links[1].href.includes('friendIdx=98765'), links[1].href);
 
         // Exercise fetchFriendRecords partial failure (diff=4 rejects, diff=3 resolves)
-        assert.equal(typeof win.ratingCalcMsgListener, 'function');
-        win.ratingCalcMsgListener({
+        assert.equal(typeof win.friendRatingCalcMsgListener, 'function');
+        win.friendRatingCalcMsgListener({
           origin: 'https://vaporlocomotive-dev.github.io',
           source: mockSource,
           data: {action: 'getFriendRecords', payload: '98765'},
@@ -834,7 +834,7 @@ test('R6-09: play-history, song-name-helper, SongDatabase.toString, and MaiTools
       assert.equal(rec.achievement, 0);
       assert.equal(rec.rank, '');
       assert.equal(rec.fcap, undefined);
-      assert.equal(rec.difficulty, 0);
+      assert.equal(rec.difficulty, null);
     });
   });
 
