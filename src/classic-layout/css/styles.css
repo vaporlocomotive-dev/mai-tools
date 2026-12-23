@@ -73,8 +73,8 @@ button:focus {
 }
 
 .widthLimit {
+  width: 100%;
   max-width: 500px;
-  min-width: 460px;
   margin: 20px auto;
   padding: 6px;
   border-radius: 18px;
@@ -329,7 +329,6 @@ button:focus {
 }
 
 .achievement {
-  font-size: 18px;
   flex: 1 1 22px;
   display: flex;
   padding: 0 8px;

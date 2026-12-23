@@ -60,6 +60,21 @@ export function getAchievement(row: HTMLElement, isFriendScore = false): number 
   return elem instanceof HTMLElement ? parseFloat(elem.innerText) : 0;
 }
 
+function extractStatusToken(src: string): string | null {
+  if (!src) {
+    return null;
+  }
+  const cleanSrc = src.replace(/[?#].*$/, '');
+  const lastSlashIdx = cleanSrc.lastIndexOf('/');
+  const filename = lastSlashIdx >= 0 ? cleanSrc.substring(lastSlashIdx + 1) : cleanSrc;
+  const lastUnderscoreIdx = filename.lastIndexOf('_');
+  const lastDotIdx = filename.lastIndexOf('.');
+  if (lastUnderscoreIdx < 0 || lastDotIdx <= lastUnderscoreIdx) {
+    return null;
+  }
+  return filename.substring(lastUnderscoreIdx + 1, lastDotIdx);
+}
+
 export function getApFcStatus(row: HTMLElement, isFriendScore = false) {
   const img = isFriendScore
     ? row.querySelector('tr:last-child td:last-child img:nth-child(2)')
@@ -67,11 +82,8 @@ export function getApFcStatus(row: HTMLElement, isFriendScore = false) {
   if (!(img instanceof HTMLImageElement)) {
     return null;
   }
-  const statusImgSrc = img.src.replace(/\?ver=.*$/, '');
-  const lastUnderscoreIdx = statusImgSrc.lastIndexOf('_');
-  const lastDotIdx = statusImgSrc.lastIndexOf('.');
-  const lowercaseStatus = statusImgSrc.substring(lastUnderscoreIdx + 1, lastDotIdx);
-  if (lowercaseStatus === 'back') {
+  const lowercaseStatus = extractStatusToken(img.src);
+  if (!lowercaseStatus || lowercaseStatus === 'back') {
     return null;
   }
   return lowercaseStatus.replace('ap', 'AP').replace('p', '+').toUpperCase();
@@ -84,11 +96,8 @@ export function getSyncStatus(row: HTMLElement, isFriendScore = false) {
   if (!(img instanceof HTMLImageElement)) {
     return null;
   }
-  const statusImgSrc = img.src.replace(/\?ver=.*$/, '');
-  const lastUnderscoreIdx = statusImgSrc.lastIndexOf('_');
-  const lastDotIdx = statusImgSrc.lastIndexOf('.');
-  const lowercaseStatus = statusImgSrc.substring(lastUnderscoreIdx + 1, lastDotIdx);
-  if (lowercaseStatus === 'back') {
+  const lowercaseStatus = extractStatusToken(img.src);
+  if (!lowercaseStatus || lowercaseStatus === 'back') {
     return null;
   }
   // FSD was renamed back to FDX in maimai BUDDiES.

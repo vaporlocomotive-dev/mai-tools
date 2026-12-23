@@ -41,6 +41,18 @@ button:nth-child(2) {
   margin-left: 6px;
 }
 
+.judgementFieldset {
+  border: none;
+  padding: 0;
+  margin: 0 0 10px 0;
+}
+
+.judgementFieldset legend {
+  font-weight: bold;
+  padding: 0;
+  margin-bottom: 4px;
+}
+
 .judgementInputRow {
   display: flex;
   flex-direction: row;

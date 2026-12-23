@@ -9,6 +9,7 @@ interface Props {
   d: Difficulty;
   plateType?: PlateType;
   selected?: boolean;
+  ariaLabel?: string;
   value: string | number;
   onClick?: (plate: PlateType, d: Difficulty) => void;
 }
@@ -38,6 +39,7 @@ export function PlateProgressTableCell(props: Props) {
           onKeyDown: handleKeyDown,
           role: 'button',
           'aria-pressed': Boolean(props.selected),
+          'aria-label': props.ariaLabel,
           tabIndex: 0,
         }
       : {};
@@ -46,7 +48,7 @@ export function PlateProgressTableCell(props: Props) {
     tdClassName += ' selected';
   }
   return props.useTh ? (
-    <th className={getDifficultyClassName(props.d)} {...clickableProps}>
+    <th scope="col" className={getDifficultyClassName(props.d)} {...clickableProps}>
       {props.value}
     </th>
   ) : (

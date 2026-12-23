@@ -104,7 +104,13 @@ export const AchievementInfo = memo(
         <div className={getSyncClassName(isDxMode)}>{syncElem}</div>
         <div className="playerScore">
           <div className="highScore">{highScoreText}</div>
-          <button className="achievement" onClick={toggleDisplayMode}>
+          <button
+            type="button"
+            className="achievement"
+            aria-pressed={showMaxAchv}
+            title="Toggle achievement detail mode"
+            onClick={toggleDisplayMode}
+          >
             達成率：
             <span className={'achvNum' + (showMaxAchv ? ' hasMaxAchv' : '')}>
               <span className="playerAchv">{achvText}％</span>

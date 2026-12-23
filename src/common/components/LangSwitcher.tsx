@@ -4,6 +4,12 @@ import {Language, saveLanguage, SUPPORTED_LANGUAGES} from '../lang';
 import {useLanguage} from '../lang-react';
 import {QueryParam} from '../query-params';
 
+const LabelByLang: Record<Language, string> = {
+  [Language.zh_TW]: '語言 (Language)：',
+  [Language.en_US]: 'Language: ',
+  [Language.ko_KR]: '언어 (Language): ',
+};
+
 const UIString = {
   [Language.zh_TW]: '繁體中文',
   [Language.en_US]: 'English',
@@ -25,7 +31,7 @@ export function LangSwitcher() {
 
   return (
     <div>
-      語言 (Language)：
+      {LabelByLang[lang] ?? LabelByLang[Language.en_US]}
       {SUPPORTED_LANGUAGES.map((otherLang) => (
         <Fragment key={otherLang}>
           {otherLang === lang ? (
