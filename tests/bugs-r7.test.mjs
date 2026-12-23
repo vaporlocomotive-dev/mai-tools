@@ -1019,3 +1019,121 @@ test('R7-16: hidden collapsible content and chart axis/lines keyboard controls a
     harness.unmount();
   }
 });
+
+test('R7-17: sortable rating table headers expose aria-sort matching comparator direction and stale debug console logs are removed', () => {
+  const {ChartRecordHeadRow} = loadModule('rating-calculator/components/ChartRecordHeadRow.js');
+  const {LangContext} = loadModule('common/lang-react.js');
+
+  // Descending-default column (achievement): sortReverse=false -> descending, sortReverse=true -> ascending
+  // Non-sortable column (no) must omit aria-sort
+  const descHtml = renderToStaticMarkup(
+    React.createElement(
+      LangContext.Provider,
+      {value: 'en-US'},
+      React.createElement(ChartRecordHeadRow, {
+        columns: ['no', 'songTitle', 'achievement', 'rating'],
+        sortBy: () => {},
+        sortedColumn: 'achievement',
+        sortReverse: false,
+      }),
+    ),
+  );
+  assert.ok(descHtml.includes('<th class="scoreRecordCell achievementCell" aria-sort="descending"'), descHtml);
+  assert.ok(descHtml.includes('<th class="scoreRecordCell ratingCell" aria-sort="none"'), descHtml);
+  assert.equal(descHtml.includes('orderCell" aria-sort='), false, descHtml);
+  assert.equal(descHtml.includes('aria-sort="ascending"'), false, descHtml);
+
+  const reversedNumericHtml = renderToStaticMarkup(
+    React.createElement(
+      LangContext.Provider,
+      {value: 'en-US'},
+      React.createElement(ChartRecordHeadRow, {
+        columns: ['rating'],
+        sortBy: () => {},
+        sortedColumn: 'rating',
+        sortReverse: true,
+      }),
+    ),
+  );
+  assert.ok(reversedNumericHtml.includes('aria-sort="ascending"'), reversedNumericHtml);
+
+  // Ascending-default column (songTitle): sortReverse=false -> ascending, sortReverse=true -> descending
+  const ascDefaultHtml = renderToStaticMarkup(
+    React.createElement(
+      LangContext.Provider,
+      {value: 'en-US'},
+      React.createElement(ChartRecordHeadRow, {
+        columns: ['songTitle', 'level'],
+        sortBy: () => {},
+        sortedColumn: 'songTitle',
+        sortReverse: false,
+      }),
+    ),
+  );
+  assert.ok(ascDefaultHtml.includes('<th class="scoreRecordCell songTitleCell" aria-sort="ascending"'), ascDefaultHtml);
+  assert.ok(ascDefaultHtml.includes('<th class="scoreRecordCell levelCell" aria-sort="none"'), ascDefaultHtml);
+
+  const reversedAscDefaultHtml = renderToStaticMarkup(
+    React.createElement(
+      LangContext.Provider,
+      {value: 'en-US'},
+      React.createElement(ChartRecordHeadRow, {
+        columns: ['level'],
+        sortBy: () => {},
+        sortedColumn: 'level',
+        sortReverse: true,
+      }),
+    ),
+  );
+  assert.ok(reversedAscDefaultHtml.includes('aria-sort="descending"'), reversedAscDefaultHtml);
+
+  for (const file of [
+    'src/common/infra/magic-api.ts',
+    'src/common/play-history.ts',
+    'src/common/song-name-helper.ts',
+    'src/rating-calculator/components/RootComponent.tsx',
+    'src/scripts/score-sort.ts',
+    'src/scripts/analyze-friend-rating-in-new-tab.ts',
+    'src/scripts/analyze-rating-in-newtab.ts',
+    'src/scripts/recent-play-downloader.ts',
+    'src/classic-layout/components/RootComponent.tsx',
+    'src/classic-layout/scoreCalc.ts',
+    'src/chart-info/main.ts',
+  ]) {
+    const src = fs.readFileSync(path.join(repoRoot, file), 'utf8');
+    assert.equal(src.includes('console.log('), false, `${file} should not contain debug console.log`);
+  }
+});
+
+test('R7-18: album-download-helper tolerates missing date/block metadata and still links trusted photos', async () => {
+  const songBlock = new MockElement('div', {className: 'black_block'}, [new MockText('Fallback Song')]);
+  const row = new MockElement('div', {className: 'p_10 music_master_score_back'}, [
+    songBlock,
+    new MockImageElement({className: 'w_430', src: 'https://maimaidx.jp/photo.jpg'}),
+  ]);
+  const doc = createMockDocument([row], {
+    origin: 'https://maimaidx.jp',
+    pathname: '/maimai-mobile/photo/',
+  });
+  const FakeURL = class extends URL {
+    static createObjectURL = () => 'blob:fake-photo';
+    static revokeObjectURL = () => {};
+  };
+  await suppressConsole(['log', 'warn'], async () => {
+    await withDomGlobals(
+      {
+        document: doc,
+        URL: FakeURL,
+        fetch: async () => ({ok: true, blob: async () => new Blob(['img'], {type: 'image/png'})}),
+      },
+      async () => {
+        loadModule('scripts/album-download-helper.js', {fresh: true});
+        await new Promise((r) => setTimeout(r, 20));
+      },
+    );
+  });
+  const link = songBlock.getElementsByTagName('a')[0];
+  assert.ok(link, 'Expected fallback download link');
+  assert.equal(link.download, 'unknown-date Fallback Song MASTER.jpg');
+  assert.equal(link.href, 'blob:fake-photo');
+});

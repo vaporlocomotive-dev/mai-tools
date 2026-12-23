@@ -42,13 +42,22 @@ function getColumnTitle(lang: Language, col: ColumnType): string {
 interface Props {
   columns?: ReadonlyArray<ColumnType>;
   sortBy?: (col: ColumnType) => void;
+  sortedColumn?: ColumnType;
+  sortReverse?: boolean;
 }
 
-export const ChartRecordHeadRow = memo(({columns, sortBy}: Props) => {
+export const ChartRecordHeadRow = memo(({columns, sortBy, sortedColumn, sortReverse}: Props) => {
   const lang = useLanguage();
   const renderCell = useCallback((col: ColumnType) => getColumnTitle(lang, col), [lang]);
 
   return (
-    <ChartRecordRow columns={columns} onClickCell={sortBy} isHeading renderCell={renderCell} />
+    <ChartRecordRow
+      columns={columns}
+      onClickCell={sortBy}
+      sortedColumn={sortedColumn}
+      sortReverse={sortReverse}
+      isHeading
+      renderCell={renderCell}
+    />
   );
 });

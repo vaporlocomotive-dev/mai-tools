@@ -259,7 +259,6 @@ declare global {
     window.ratingCalcMsgListener = async (
       evt: MessageEvent<string | {action: string; payload?: string | number}>,
     ) => {
-      console.log(evt.origin, evt.data);
       if (!isAllowedIncomingMessage(evt)) {
         return;
       }

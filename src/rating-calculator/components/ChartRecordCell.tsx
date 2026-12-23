@@ -15,14 +15,23 @@ const SCORE_RECORD_CELL_CLASSNAMES: Record<ColumnType, string> = {
   [ColumnType.TARGET]: 'nextRatingCell',
 };
 
+export type AriaSort = 'ascending' | 'descending' | 'none';
+
 interface Props {
   column: ColumnType;
   isHeading?: boolean;
   onClickCell?: (col: ColumnType) => void;
+  ariaSort?: AriaSort;
   children?: React.ReactNode;
 }
 
-export const ChartRecordCell = ({column, isHeading, onClickCell, children}: Props) => {
+export const ChartRecordCell = ({
+  column,
+  isHeading,
+  onClickCell,
+  ariaSort,
+  children,
+}: Props) => {
   const handleCellClick = useCallback(() => {
     onClickCell?.(column);
   }, [onClickCell, column]);
@@ -52,7 +61,7 @@ export const ChartRecordCell = ({column, isHeading, onClickCell, children}: Prop
     : {};
   if (isHeading) {
     return (
-      <th className={cellClassName} {...clickProps}>
+      <th className={cellClassName} aria-sort={ariaSort} {...clickProps}>
         {children}
       </th>
     );

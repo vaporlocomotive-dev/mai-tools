@@ -202,7 +202,6 @@ type FriendInfo = {
     window.ratingCalcMsgListener = (
       evt: MessageEvent<{action: string; payload?: string | number}>
     ) => {
-      console.log(evt.origin, evt.data);
       if (!isAllowedIncomingMessage(evt)) {
         return;
       }

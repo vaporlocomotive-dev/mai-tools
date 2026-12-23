@@ -86,7 +86,6 @@ export function calculateScoreInfo(
       basePercentagePerBreak,
     );
   }
-  console.log('valid break distributions', validBreakDistributions);
   let breakDistribution = validBreakDistributions[Math.floor(validBreakDistributions.length / 2)];
   if (!breakDistribution) {
     console.warn('Could not find a valid break distribution!');
@@ -129,7 +128,6 @@ export function calculateScoreInfo(
     totalBaseScore > 0 ? Math.floor((maxNoteScore * 10000) / totalBaseScore + 1e-9) / 100 : 0;
 
   // Figure out player achv per note type
-  console.log('player score per note type', playerScorePerType);
   const dxAchvPerType = new Map();
   dxAchvPerType.set('tap', {
     score:
@@ -174,7 +172,6 @@ export function calculateScoreInfo(
     breakDistribution,
     scorePerPercentage,
   );
-  console.log('achievement loss detail', achvLossDetail);
 
   // Figure out score diff vs. higher ranks
   const finaleBorder = new Map([

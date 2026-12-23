@@ -102,6 +102,8 @@ export const TopChartRecords = (props: Props) => {
         tableClassname="topRecordTable"
         records={records}
         sortBy={handleSortBy}
+        sortedColumn={sortBy}
+        sortReverse={reverse}
       />
       {!compactMode && <div className="marginBottom30"></div>}
     </CollapsibleContainer>

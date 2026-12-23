@@ -9,15 +9,22 @@ interface Props {
   records: ReadonlyArray<ChartRecordWithRating>;
   tableClassname: string;
   sortBy?: (col: ColumnType) => void;
+  sortedColumn?: ColumnType;
+  sortReverse?: boolean;
   isCandidate?: boolean;
 }
 export const ChartRecordsTable = memo(
-  ({columns, sortBy, records, isCandidate, tableClassname}: Props) => {
+  ({columns, sortBy, sortedColumn, sortReverse, records, isCandidate, tableClassname}: Props) => {
     const composedTableClassname = tableClassname + ' songRecordTable';
     return (
       <table className={composedTableClassname}>
         <thead>
-          <ChartRecordHeadRow sortBy={sortBy} columns={columns} />
+          <ChartRecordHeadRow
+            sortBy={sortBy}
+            sortedColumn={sortedColumn}
+            sortReverse={sortReverse}
+            columns={columns}
+          />
         </thead>
         <tbody>
           {records.map((r, index) => {

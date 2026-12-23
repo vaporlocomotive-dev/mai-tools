@@ -67,8 +67,7 @@ function getSongName(row: HTMLElement) {
         .replace(END_WHITESPACE_REGEX, ''),
     );
   } catch (e) {
-    console.log(e);
-    console.log(row);
+    console.warn('Failed to parse song name', e);
     return '';
   }
 }

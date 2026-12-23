@@ -306,7 +306,6 @@ type Cache = {
       if (genre) {
         props = songDb.getSongProperties(name, genre, t);
       }
-      console.log(props);
     }
     return coalesceInLv(songDb.gameVer, row, lvIndex, props);
   }
@@ -810,7 +809,6 @@ type Cache = {
     const gameVer = await fetchGameVersion(d.body);
     const gameRegion = getGameRegionFromOrigin(d.location.origin);
     const songDb = await loadSongDatabase(gameVer, gameRegion);
-    console.log(songDb);
     cache.songDb = songDb;
     const rows = Array.from(getScoreRows());
     for (const row of rows) {
@@ -838,7 +836,6 @@ type Cache = {
         saveInLv(row, lv);
       }
     }
-    console.log('enabling internal level sort');
     createOption(SortBy.InLvAsc, false);
     createOption(SortBy.InLvDes, false);
   }

@@ -262,6 +262,8 @@ export const CandidateChartRecords = ({
         tableClassname="candidateTable"
         records={candidatesToShow}
         sortBy={handleSortBy}
+        sortedColumn={sortBy}
+        sortReverse={reverse}
         columns={COLUMNS}
         isCandidate
       />

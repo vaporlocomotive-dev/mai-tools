@@ -7,27 +7,31 @@ import {createSafeImageObjectUrl, sanitizeFilename} from '../common/security';
   const DOWNLOAD_ICON = '💾';
 
   function getPlayDate(row: HTMLElement) {
-    const playDateText = (row.getElementsByClassName('block_info')[0] as HTMLElement).innerText;
+    const info = row.getElementsByClassName('block_info')[0] as HTMLElement | undefined;
+    const playDateText = info?.innerText ?? '';
     const m = playDateText.match(/(\d+)\/(\d+)\/(\d+) (\d+):(\d+)/);
+    if (!m) {
+      return new Date(NaN);
+    }
     const japanDt = new Date(
-      parseInt(m[1]),
-      parseInt(m[2]) - 1,
-      parseInt(m[3]),
-      parseInt(m[4]),
-      parseInt(m[5])
+      parseInt(m[1], 10),
+      parseInt(m[2], 10) - 1,
+      parseInt(m[3], 10),
+      parseInt(m[4], 10),
+      parseInt(m[5], 10)
     );
     return fixTimezone(japanDt);
   }
 
   function getFileName(row: HTMLElement) {
     const playDate = getPlayDate(row);
-    const songName = sanitizeFilename(
-      (row.getElementsByClassName('black_block')[0] as HTMLElement).innerText,
-    );
+    const block = row.getElementsByClassName('black_block')[0] as HTMLElement | undefined;
+    const songName = sanitizeFilename(block?.innerText ?? '');
     const difficulty = row.className.match(DIFF_REGEX);
+    const dateText = Number.isNaN(playDate.getTime()) ? 'unknown-date' : formatDate(playDate, '-');
     return difficulty
-      ? `${formatDate(playDate, '-')} ${songName} ${difficulty[1].toUpperCase()}.jpg`
-      : `${formatDate(playDate, '-')} ${songName}.jpg`;
+      ? `${dateText} ${songName} ${difficulty[1].toUpperCase()}.jpg`
+      : `${dateText} ${songName}.jpg`;
   }
 
   async function getPhotoLink(row: HTMLElement) {

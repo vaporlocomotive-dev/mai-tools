@@ -252,7 +252,6 @@ enum Column {
 
   function filterRecords(allRecords: ReadonlyArray<PlayRecord>, options: Options): PlayRecord[] {
     let records = allRecords.slice();
-    console.log(options);
     if (options.dates) {
       records = records.filter((r) => {
         return options.dates.has(formatDate(r.date).split(' ')[0]);
@@ -400,7 +399,6 @@ enum Column {
           const a = ce('a');
           a.href = dataUrl;
           a.download = filename;
-          //console.log(a);
           a.click();
           //a.innerText = filename;
           //a.target = "_blank";

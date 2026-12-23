@@ -124,7 +124,6 @@ export const RootComponent = () => {
           return;
         }
         setSongDatabase(songDb);
-        console.log('Song database:', songDb);
         const scoresFromQueryParams = readPlayerScoresFromQueryParams(queryParams, songDb);
         if (scoresFromQueryParams.length > 0) {
           setPlayerScores((prev) => (prev.length === 0 ? scoresFromQueryParams : prev));
@@ -149,7 +148,6 @@ export const RootComponent = () => {
       return;
     }
     referrerRef.current = evt.origin;
-    console.log(evt.origin, evt.data);
     switch (evt.data.action) {
       case 'gameVersion':
         if (typeof evt.data.payload === 'number' || typeof evt.data.payload === 'string') {
@@ -253,7 +251,6 @@ export const RootComponent = () => {
     if (lvInputTextarea instanceof HTMLTextAreaElement) {
       saveUserPreference(UserPreference.InternalLvOverride, lvInputTextarea.value);
       const overrides = parseInternalLvInput(lvInputTextarea.value);
-      console.log('level overrides:', overrides);
       setLvOverrides(overrides);
     }
   }, []);
@@ -314,8 +311,6 @@ function createRatingData(
     return null;
   }
 
-  console.log('Song database with overrides:', songDb);
-  console.log('Player scores:', records);
   const ratingData = analyzePlayerRating(
     songDb,
     date,
@@ -325,7 +320,6 @@ function createRatingData(
     targetGameVer,
     targetGameVer < latestGameVer,
   );
-  console.log('Rating Data:', ratingData);
   return ratingData;
 }
 
@@ -352,7 +346,6 @@ function loadLvOverrides(): Partial<SongProperties>[] {
     rawOverrides = lvInputTextarea.value;
   }
   const overrides = parseInternalLvInput(rawOverrides);
-  console.log('level overrides:', overrides);
   return overrides;
 }
 

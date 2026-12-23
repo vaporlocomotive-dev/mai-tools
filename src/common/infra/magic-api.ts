@@ -128,7 +128,6 @@ export class MagicApi {
 export function clearMagicCache() {
   RATING_CALCULATOR_SUPPORTED_VERSIONS.forEach((ver) => {
     const localStorageKey = `${CACHE_KEY_PREFIX}${ver}`;
-    console.log(`Removing ${localStorageKey} from cache`);
     expireCache(localStorageKey);
   });
 }
