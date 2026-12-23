@@ -72,12 +72,10 @@ export async function fetchSongGenre(idx: string): Promise<string> {
   if (!nameEl || !genreEl) {
     return '';
   }
-  const name = nameEl.textContent?.trim() ?? '';
   const genre = genreEl.textContent?.trim() ?? '';
   if (!genre) {
     return '';
   }
-  console.log(`${idx} is ${name} from ${genre}`);
   cachedGenreByIdx.set(idx, genre);
   return genre;
 }

@@ -237,7 +237,6 @@ import {performLocalization} from './localizePage';
       query.has(QueryParam.NoteDetails)
     ) {
       const newUrl = baseUrl + '?' + query;
-      console.log(newUrl);
       window.location.assign(newUrl);
     }
   }

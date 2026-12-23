@@ -56,7 +56,7 @@ function parseQueryParams(qp: URLSearchParams, dft = defaultPlayRecord): PlayRec
   const combo = getQueryParam(qp, QueryParam.Combo);
   const noteDetails = getQueryParam(qp, QueryParam.NoteDetails, dft.noteDetails);
   const syncStatus = getQueryParam(qp, QueryParam.SyncStatus);
-  // TODO: handling NaN for parseInt
+  // Parse query parameters.
   const parsedDifficulty = rawDifficulty != null ? parseInt(rawDifficulty, 10) : NaN;
   const difficulty = Number.isInteger(parsedDifficulty)
     ? getDifficultyName(parsedDifficulty as Difficulty) || undefined
@@ -133,14 +133,12 @@ export const RootComponent = () => {
 
   const sendMessageToOpener = useCallback((data: MessageType) => {
     if (window.opener) {
-      console.log('sending message to opener', data);
       postMessageToMaimaiOpener(window.opener, referrerRef.current, data);
     }
   }, []);
 
   const fetchRankImage = useCallback(
     (title: string) => {
-      console.log('fetchRankImage ' + title);
       setRankImg(prev => new Map(prev).set(title, null));
       sendMessageToOpener({action: 'getRankImage', payload: title});
     },
@@ -208,7 +206,6 @@ export const RootComponent = () => {
         }
         break;
       default:
-        console.log(evt.data);
         break;
     }
   }, []);
