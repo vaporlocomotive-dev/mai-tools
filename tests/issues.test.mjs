@@ -698,7 +698,7 @@ test('Issue #74: PlateProgressDetail, PlateProgressTable, and ChartRecordTable l
     ),
   );
   assert.ok(zhDetailHtml.includes('<h3>UNiVERSE 完成進度</h3>'), `zh-TW heading: ${zhDetailHtml}`);
-  assert.ok(zhDetailHtml.includes('<th>總計</th>'), `zh-TW total row: ${zhDetailHtml}`);
+  assert.ok(zhDetailHtml.includes('<th scope="row">總計</th>'), `zh-TW total row: ${zhDetailHtml}`);
 
   const enDetailHtml = renderToStaticMarkup(
     React.createElement(
@@ -708,7 +708,7 @@ test('Issue #74: PlateProgressDetail, PlateProgressTable, and ChartRecordTable l
     ),
   );
   assert.ok(enDetailHtml.includes('<h3>Completion status of UNiVERSE</h3>'), `en-US heading: ${enDetailHtml}`);
-  assert.ok(enDetailHtml.includes('<th>Total</th>'), `en-US total row: ${enDetailHtml}`);
+  assert.ok(enDetailHtml.includes('<th scope="row">Total</th>'), `en-US total row: ${enDetailHtml}`);
 
   const koDetailHtml = renderToStaticMarkup(
     React.createElement(
@@ -718,7 +718,7 @@ test('Issue #74: PlateProgressDetail, PlateProgressTable, and ChartRecordTable l
     ),
   );
   assert.ok(koDetailHtml.includes('<h3>UNiVERSE 달성 현황</h3>'), `ko-KR heading: ${koDetailHtml}`);
-  assert.ok(koDetailHtml.includes('<th>합계</th>'), `ko-KR total row: ${koDetailHtml}`);
+  assert.ok(koDetailHtml.includes('<th scope="row">합계</th>'), `ko-KR total row: ${koDetailHtml}`);
 
   // PlateProgressTable directly with lang prop
   const emptyProgressByPlate = {
@@ -756,7 +756,7 @@ test('Issue #74: PlateProgressDetail, PlateProgressTable, and ChartRecordTable l
         lang,
       }),
     );
-    assert.ok(tableHtml.includes(`<th>${expectedTotal}</th>`), `[${lang}] Expected total cell: ${tableHtml}`);
+    assert.ok(tableHtml.includes(`<th scope="row">${expectedTotal}</th>`), `[${lang}] Expected total cell: ${tableHtml}`);
   }
 
   // ChartRecordTable localized headings, headers, and active sort arrow

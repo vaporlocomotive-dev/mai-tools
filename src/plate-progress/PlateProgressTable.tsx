@@ -50,7 +50,7 @@ export function PlateProgressTable(props: Props) {
       </thead>
       <tbody>
         <tr>
-          <th>{messages.total}</th>
+          <th scope="row">{messages.total}</th>
           {activeDifficulties.map((d, idx) => (
             <PlateProgressTableCell key={idx} value={songCount[d]} d={d} />
           ))}
@@ -60,7 +60,7 @@ export function PlateProgressTable(props: Props) {
           const progressByDifficulty = progressByPlate[plateType as PlateType];
           return (
             <tr key={plateType}>
-              <th>{plateName}</th>
+              <th scope="row">{plateName}</th>
               {activeDifficulties.map((d, idx) => (
                 <PlateProgressTableCell
                   key={idx}
@@ -68,6 +68,7 @@ export function PlateProgressTable(props: Props) {
                   plateType={plateType as PlateType}
                   value={progressByDifficulty[d][1].length}
                   d={d}
+                  ariaLabel={`${plateName} ${getDifficultyShortName(d)}: ${progressByDifficulty[d][1].length}/${songCount[d]}`}
                   selected={d === selectedDifficulty && plateType === selectedPlateType}
                   onClick={selectPlateAndDifficulty}
                 />

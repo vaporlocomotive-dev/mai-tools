@@ -56,7 +56,7 @@ function processRow(
     row.classList.contains('p_3') &&
     row.classList.contains('f_0');
   if (isGenreRow) {
-    state.genre = row.innerText;
+    state.genre = (row.innerText ?? row.textContent ?? '').trim();
     return;
   } else if (isScoreRow) {
     const achievement = getAchievement(row);
@@ -72,7 +72,8 @@ function processRow(
     const props = songDb.getSongProperties(songName, state.genre, chartType);
     let level = props ? props.lv[difficulty] : 0;
     if (!level) {
-      level = -getMinConstant(songDb.gameVer, getChartLevel(row));
+      const rawLv = getChartLevel(row);
+      level = rawLv && /\d/.test(rawLv) ? -getMinConstant(songDb.gameVer, rawLv) : 0;
     }
     return {
       songName,
@@ -98,7 +99,7 @@ function processDxScoreRow(
     row.classList.contains('p_3') &&
     row.classList.contains('f_0');
   if (isGenreRow) {
-    state.genre = row.innerText;
+    state.genre = (row.innerText ?? row.textContent ?? '').trim();
     return;
   } else if (isScoreRow) {
     const achievement = getAchievement(row);

@@ -180,9 +180,8 @@ export const DxAchievementCalculator = () => {
             onChange={handleChangeTotalScore}
           ></input>
         </div>
-        <div>
-          <strong>{messages.breakJudgements}</strong>
-          <br />
+        <fieldset className="judgementFieldset">
+          <legend>{messages.breakJudgements}</legend>
           <div className="judgementInputRow">
             <div className="judgementInputCol perfectJudgement">
               <label htmlFor="break_0">Perfect</label>
@@ -233,7 +232,7 @@ export const DxAchievementCalculator = () => {
               ></input>
             </div>
           </div>
-        </div>
+        </fieldset>
       </form>
       <div className="resultHeading">
         <h3>{getDxAchvRange(distByAchv, messages)}</h3>

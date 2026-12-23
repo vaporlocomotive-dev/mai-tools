@@ -13,7 +13,13 @@ export const DateAndPlace = memo(
     return (
       <div className="dateAndPlace">
         <div className="date">{date}</div>
-        <button className="place" onClick={toggleDxMode}>
+        <button
+          type="button"
+          className="place"
+          aria-pressed={isDxMode}
+          title="Toggle DX / FiNALE layout"
+          onClick={toggleDxMode}
+        >
           {place}
         </button>
       </div>
