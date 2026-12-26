@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "mai-tools",
-  "version": "0.26.357.663",
+  "version": "0.26.360.666",
   "description": "Run mai-tools on all maimaidx-net pages.",
   "browser_specific_settings": {
     "gecko": {
