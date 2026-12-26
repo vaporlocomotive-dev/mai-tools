@@ -131,7 +131,7 @@ import {loadSongDatabase} from '../common/song-props';
     [Field.Version]: (r) => (r.version < 0 ? '?' : getVersionName(r.version)),
     [Field.ChartType]: (r) => getChartTypeName(r.chartType),
     [Field.Difficulty]: (r) => getDifficultyName(r.difficulty),
-    [Field.Level]: (r, v) => getOfficialLevel(v, Math.abs(r.level)),
+    [Field.Level]: (r, v) => (r.level !== 0 ? getOfficialLevel(v, Math.abs(r.level)) : '?'),
     [Field.InternalLevel]: (r) => (r.level > 0 ? r.level.toFixed(1) : '?'),
     [Field.Achievement]: (r) => r.achievement.toFixed(4) + '%',
     [Field.Rank]: (r) => getRankTitle(r.achievement),

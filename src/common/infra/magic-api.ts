@@ -111,17 +111,20 @@ export class MagicApi {
       expireCache(CACHE_KEY_PREFIX + gameVer);
       return [];
     }
-    if (!songs.length) {
+    const validSongs = songs.filter(
+      (s): s is OldSongProperties => s !== null && typeof s === 'object' && !Array.isArray(s),
+    );
+    if (!validSongs.length) {
       expireCache(CACHE_KEY_PREFIX + gameVer);
     }
     OLD_KEYS_TO_CLEANUP.map(expireCache);
-    songs.forEach((s) => {
+    validSongs.forEach((s) => {
       if (!s.genre) {
         // Convert nickname to genre
         s.genre = getGenreFromNickname(s.nickname || s.name);
       }
     });
-    return songs;
+    return validSongs;
   }
 }
 

@@ -131,7 +131,12 @@ export function getFriendDxStar(row: HTMLElement): number {
       baseUrl && baseUrl !== 'about:blank'
         ? new URL(img.src, baseUrl).pathname
         : new URL(img.src).pathname;
-    dxStar = imgPath.substring(imgPath.lastIndexOf('_') + 1, imgPath.lastIndexOf('.'));
+    const token = extractStatusToken(imgPath);
+    if (!token) {
+      console.warn('invalid dx star ' + img.src);
+      return 0;
+    }
+    dxStar = token;
     const dxStarInt = parseInt(dxStar);
     if (isNaN(dxStarInt) || dxStarInt < 0) {
       console.warn('invalid dx star ' + dxStar);
