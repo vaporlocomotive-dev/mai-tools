@@ -14,7 +14,7 @@ export const BookmarkItem = (props: Bookmarklet) => {
         </ul>
       </div>
       <div className="bookmarkletImage">
-        <img className="screenshot" alt="screenshot" src={screenshotUrl} />
+        <img className="screenshot" alt={itemTitleByLang[lang]} src={screenshotUrl} />
       </div>
     </div>
   );

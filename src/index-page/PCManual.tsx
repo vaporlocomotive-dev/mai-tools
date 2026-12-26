@@ -1,3 +1,5 @@
+import {useEffect, useRef} from 'react';
+
 import {Language} from '../common/lang';
 import {useLanguage} from '../common/lang-react';
 import {BOOKMARKLET_LINK, LinkNameByLang} from './all-bookmarklets';
@@ -27,6 +29,13 @@ const MessagesByLang = {
 export const PCManual = () => {
   const lang = useLanguage();
   const messages = MessagesByLang[lang];
+  const linkRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    // Set javascript: bookmarklet href imperatively so React 19 does not block it.
+    linkRef.current?.setAttribute('href', BOOKMARKLET_LINK);
+  }, []);
+
   return (
     <>
       <h3>● {messages.title}</h3>
@@ -35,7 +44,7 @@ export const PCManual = () => {
         <p>
           {messages.create}
           <br />
-          <a className="bookmarkletCopy" href={BOOKMARKLET_LINK}>
+          <a ref={linkRef} className="bookmarkletCopy" href="#bookmarklet">
             {LinkNameByLang[lang]}
           </a>
         </p>

@@ -132,11 +132,11 @@ test('R10-05 & R10-06: fetch-score-util safely parses icon tokens with query/has
 
   const selfSrc = fs.readFileSync(path.join(repoRoot, 'src', 'common', 'fetch-self-score.ts'), 'utf8');
   assert.ok(selfSrc.includes("state.genre = (row.innerText ?? row.textContent ?? '').trim()"));
-  assert.ok(selfSrc.includes('rawLv && /\\d/.test(rawLv)'));
+  assert.ok(selfSrc.includes('/^\\d/.test(rawLv)'));
 
   const friendSrc = fs.readFileSync(path.join(repoRoot, 'src', 'common', 'fetch-friend-score.ts'), 'utf8');
   assert.ok(friendSrc.includes("state.genre = (row.innerText ?? row.textContent ?? '').trim()"));
-  assert.ok(friendSrc.includes('rawLv && /\\d/.test(rawLv)'));
+  assert.ok(friendSrc.includes('/^\\d/.test(rawLv)'));
 });
 
 test('R10-07: PlateProgressTable exposes scope attributes and descriptive aria-label on interactive cells', () => {

@@ -60,19 +60,30 @@ export function getAchievement(row: HTMLElement, isFriendScore = false): number 
   return elem instanceof HTMLElement ? parseFloat(elem.innerText) : 0;
 }
 
-function extractStatusToken(src: string): string | null {
+export function extractImageStem(src: string): string | null {
   if (!src) {
     return null;
   }
   const cleanSrc = src.replace(/[?#].*$/, '');
   const lastSlashIdx = cleanSrc.lastIndexOf('/');
   const filename = lastSlashIdx >= 0 ? cleanSrc.substring(lastSlashIdx + 1) : cleanSrc;
-  const lastUnderscoreIdx = filename.lastIndexOf('_');
   const lastDotIdx = filename.lastIndexOf('.');
-  if (lastUnderscoreIdx < 0 || lastDotIdx <= lastUnderscoreIdx) {
+  if (lastDotIdx <= 0) {
     return null;
   }
-  return filename.substring(lastUnderscoreIdx + 1, lastDotIdx);
+  return filename.substring(0, lastDotIdx);
+}
+
+export function extractStatusToken(src: string): string | null {
+  const stem = extractImageStem(src);
+  if (!stem) {
+    return null;
+  }
+  const lastUnderscoreIdx = stem.lastIndexOf('_');
+  if (lastUnderscoreIdx < 0 || lastUnderscoreIdx === stem.length - 1) {
+    return null;
+  }
+  return stem.substring(lastUnderscoreIdx + 1);
 }
 
 export function getApFcStatus(row: HTMLElement, isFriendScore = false) {

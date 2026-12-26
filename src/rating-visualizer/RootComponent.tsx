@@ -61,7 +61,7 @@ export const RootComponent = memo(() => {
     [minLv, maxLv, gameVer],
   );
   const maxRating = calculateMaxRating(levels[levels.length - 1].maxLv, gameVer);
-  const canZoomIn = levels[0].minLv + 1 < levels[levels.length - 1].maxLv;
+  const canZoomIn = Math.round((levels[levels.length - 1].maxLv - levels[0].minLv) * 10) >= 10;
   const foundRankIdx = allRanks.findIndex((rank) => rank.title == minRank);
   const ranksEndIndex = foundRankIdx >= 0 ? foundRankIdx : allRanks.findIndex((r) => r.title === 'SS');
   const ranks = allRanks.slice(0, ranksEndIndex + 1);

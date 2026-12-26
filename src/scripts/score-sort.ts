@@ -2,6 +2,7 @@ import {ChartType, getChartType} from '../common/chart-type';
 import {DIFFICULTIES, Difficulty} from '../common/difficulties';
 import {getDxStarText} from '../common/dx-star';
 import {
+  extractStatusToken,
   getAchievement,
   getApFcStatus,
   getChartDifficulty,
@@ -416,14 +417,9 @@ type Cache = {
   }
 
   function getVsResult(row: HTMLElement) {
-    const img = row.querySelector('tr:first-child td:nth-child(2) img');
-    if (!img || !(img as HTMLImageElement).src) {
-      return null;
-    }
-    const imgSrc = (img as HTMLImageElement).src.replace(/\?ver=.*$/, '');
-    const lastUnderscoreIdx = imgSrc.lastIndexOf('_');
-    const lastDotIdx = imgSrc.lastIndexOf('.');
-    return imgSrc.substring(lastUnderscoreIdx + 1, lastDotIdx).toUpperCase();
+    const img = row.querySelector('tr:first-child td:nth-child(2) img') as HTMLImageElement | null;
+    const token = img ? extractStatusToken(img.src) : null;
+    return token ? token.toUpperCase() : null;
   }
 
   function sortRowsByVsResult(rows: NodeListOf<HTMLElement>, reverse: boolean) {

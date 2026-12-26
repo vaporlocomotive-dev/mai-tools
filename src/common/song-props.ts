@@ -68,6 +68,9 @@ export class SongDatabase {
   }
 
   insertOrUpdateSong(song: SongProperties) {
+    if (song.dx === ChartType.UTAGE) {
+      return;
+    }
     if (this.updateSong(song)) {
       return;
     }
@@ -84,14 +87,20 @@ export class SongDatabase {
       return;
     }
     let storedSong = song;
-    if (song.regionOverrides && song.regionOverrides[this.region]) {
+    if (
+      song.regionOverrides &&
+      this.region &&
+      Object.prototype.hasOwnProperty.call(song.regionOverrides, this.region)
+    ) {
       const regionOverride = song.regionOverrides[this.region];
-      storedSong = {...song};
-      if (regionOverride.debut >= 0) {
-        storedSong.debut = regionOverride.debut;
-      }
-      if (Array.isArray(regionOverride.lv)) {
-        storedSong.lv = mergeLevels(storedSong.lv, regionOverride.lv);
+      if (regionOverride && typeof regionOverride === 'object') {
+        storedSong = {...song};
+        if (regionOverride.debut >= 0) {
+          storedSong.debut = regionOverride.debut;
+        }
+        if (Array.isArray(regionOverride.lv)) {
+          storedSong.lv = mergeLevels(storedSong.lv, regionOverride.lv);
+        }
       }
     }
     map.set(key, storedSong);
@@ -101,7 +110,7 @@ export class SongDatabase {
    * @return true if song prop is successfully updated.
    */
   updateSong(update: Partial<SongProperties>): boolean {
-    if (!update) {
+    if (!update || update.dx === ChartType.UTAGE) {
       return false;
     }
     const map = update.dx === ChartType.DX ? this.dxMap : this.standardMap;
@@ -123,6 +132,14 @@ export class SongDatabase {
       if (val !== undefined) {
         (definedUpdate as Record<string, unknown>)[prop] = val;
       }
+    }
+    if (
+      'debut' in definedUpdate &&
+      (typeof definedUpdate.debut !== 'number' ||
+        !Number.isInteger(definedUpdate.debut) ||
+        definedUpdate.debut < 0)
+    ) {
+      delete definedUpdate.debut;
     }
     map.set(key, {
       ...existing,
@@ -155,7 +172,7 @@ export class SongDatabase {
     genre: string,
     chartType: ChartType = ChartType.STANDARD
   ): SongProperties | undefined {
-    if (songName == null) {
+    if (songName == null || chartType === ChartType.UTAGE) {
       return;
     }
     const map = chartType === ChartType.DX ? this.dxMap : this.standardMap;

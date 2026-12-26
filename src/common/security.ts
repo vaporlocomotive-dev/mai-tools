@@ -120,7 +120,7 @@ export function sanitizeBookmarkletScriptUrl(baseUrl: string, scriptPath: string
     typeof scriptPath !== 'string' ||
     !scriptPath.startsWith('/') ||
     scriptPath.startsWith('//') ||
-    /[?#\\]/.test(scriptPath) ||
+    /[?#\\\x00-\x1f\x7f]/.test(scriptPath) ||
     scriptPath.includes('..') ||
     /%(?:2e|2f|5c)/i.test(scriptPath)
   ) {
@@ -151,7 +151,7 @@ export function sanitizeBookmarkletScriptUrl(baseUrl: string, scriptPath: string
   ) {
     throw new Error(`Invalid bookmarklet script path: ${scriptPath}`);
   }
-  return `${origin}${pathname}${scriptPath}`;
+  return resolved.href;
 }
 
 export function buildBookmarkletHref(scriptUrl: string): string {
@@ -288,6 +288,8 @@ export function sanitizeBasicSongProps(raw: unknown): BasicSongProps[] | null {
   return songs;
 }
 
+const WINDOWS_RESERVED_FILENAME_REGEX = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
+
 export function sanitizeFilename(name: string): string {
   if (typeof name !== 'string') {
     return 'photo';
@@ -295,8 +297,9 @@ export function sanitizeFilename(name: string): string {
   const cleaned = name
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, '-')
     .replace(/\.{2,}/g, '.')
-    .replace(/^\.+/, '')
-    .trim()
-    .replace(/\.+$/, '');
-  return cleaned || 'photo';
+    .replace(/^[\s.]+|[\s.]+$/g, '');
+  if (!cleaned || WINDOWS_RESERVED_FILENAME_REGEX.test(cleaned)) {
+    return cleaned ? `_${cleaned}` : 'photo';
+  }
+  return cleaned;
 }

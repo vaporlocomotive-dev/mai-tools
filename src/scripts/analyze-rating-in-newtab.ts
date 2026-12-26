@@ -121,8 +121,8 @@ declare global {
       if (visitedCharts.has(key)) {
         continue;
       }
-      const rawLv = getChartLevel(row);
-      const level = rawLv && /\d/.test(rawLv) ? -getMinConstant(songDb.gameVer, rawLv) : 0;
+      const rawLv = getChartLevel(row)?.trim() ?? '';
+      const level = /^\d/.test(rawLv) ? -getMinConstant(songDb.gameVer, rawLv) : 0;
       const achievement = getAchievement(row, false);
       if (!achievement || isNaN(achievement)) {
         continue;

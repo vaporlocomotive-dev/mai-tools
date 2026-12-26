@@ -34,22 +34,6 @@ export const RatingVisualizer = memo(
     const [highlightInterval, setHighlightInterval] = useState<[number, number] | undefined>();
     const removeIntervalTimeoutRef = useRef<number>(0);
 
-    const removeHighlightInterval = useCallback(() => {
-      removeIntervalTimeoutRef.current = window.setTimeout(() => {
-        setHighlightInterval(undefined);
-        removeIntervalTimeoutRef.current = 0;
-      }, 0);
-    }, []);
-
-    useEffect(() => {
-      return () => {
-        if (removeIntervalTimeoutRef.current) {
-          clearTimeout(removeIntervalTimeoutRef.current);
-          removeIntervalTimeoutRef.current = 0;
-        }
-      };
-    }, []);
-
     const cancelRemoveHighlightInterval = useCallback(() => {
       if (removeIntervalTimeoutRef.current) {
         clearTimeout(removeIntervalTimeoutRef.current);
@@ -57,15 +41,30 @@ export const RatingVisualizer = memo(
       }
     }, []);
 
+    const removeHighlightInterval = useCallback(() => {
+      cancelRemoveHighlightInterval();
+      removeIntervalTimeoutRef.current = window.setTimeout(() => {
+        setHighlightInterval(undefined);
+        removeIntervalTimeoutRef.current = 0;
+      }, 0);
+    }, [cancelRemoveHighlightInterval]);
+
+    useEffect(() => {
+      return () => {
+        cancelRemoveHighlightInterval();
+      };
+    }, [cancelRemoveHighlightInterval]);
+
     const handleHighlightInterval = useCallback(
       (minRt: number, maxRt: number) => {
         if (highlightInterval && highlightInterval[0] === minRt && highlightInterval[1] === maxRt) {
           removeHighlightInterval();
         } else {
+          cancelRemoveHighlightInterval();
           setHighlightInterval([minRt, maxRt]);
         }
       },
-      [highlightInterval, removeHighlightInterval],
+      [highlightInterval, removeHighlightInterval, cancelRemoveHighlightInterval],
     );
 
     const containerHeight = (maxRating + axisLabelStep) * heightUnit + topPadding;
