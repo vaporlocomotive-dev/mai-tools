@@ -20,7 +20,7 @@ const MessagesByLang = {
   },
   [Language.zh_TW]: {
     calculator: '計算機',
-    rank: 'Rank',
+    rank: '評價',
     achievement: '達成率',
     factor: '係數',
   },
@@ -71,7 +71,7 @@ export const MultiplierTable = ({gameVer = LATEST_VERSION}: {gameVer?: GameVersi
   const [achvInput, setAchvInput] = useState('100');
   const parsePositive = (raw: string) => {
     const trimmed = raw.trim();
-    if (!/^\d+(?:\.\d+)?$/.test(trimmed)) {
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) {
       return 0;
     }
     const value = Number(trimmed);
@@ -103,6 +103,7 @@ export const MultiplierTable = ({gameVer = LATEST_VERSION}: {gameVer?: GameVersi
             <td>
               <input
                 name="level"
+                inputMode="decimal"
                 aria-label={commonMessages.level}
                 onChange={handleLevelChange}
                 value={levelInput}
@@ -111,6 +112,7 @@ export const MultiplierTable = ({gameVer = LATEST_VERSION}: {gameVer?: GameVersi
             <td>
               <input
                 name="achv"
+                inputMode="decimal"
                 aria-label={messages.achievement}
                 onChange={handleAchvChange}
                 value={achvInput}
