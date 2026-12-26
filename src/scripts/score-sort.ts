@@ -351,11 +351,8 @@ type Cache = {
     } catch {
       return null;
     }
-    const lowercaseRank = rankImgPath.substring(
-      rankImgPath.lastIndexOf('_') + 1,
-      rankImgPath.lastIndexOf('.')
-    );
-    if (lowercaseRank === 'back') {
+    const lowercaseRank = extractStatusToken(rankImgPath);
+    if (!lowercaseRank || lowercaseRank === 'back') {
       return null;
     }
     return lowercaseRank.replace('p', '+').toUpperCase();

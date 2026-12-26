@@ -64,9 +64,15 @@ export function getDifficultyForRecord(row: HTMLElement): Difficulty | null {
   if (!diffImg || !diffImg.src) {
     return null;
   }
-  const src = diffImg.src.replace(/\?ver=.*$/, '');
-  const d = src.substring(src.lastIndexOf('_') + 1, src.lastIndexOf('.'));
-  return getDifficultyByName(d);
+  const cleanSrc = diffImg.src.replace(/[?#].*$/, '');
+  const lastSlashIdx = cleanSrc.lastIndexOf('/');
+  const filename = lastSlashIdx >= 0 ? cleanSrc.substring(lastSlashIdx + 1) : cleanSrc;
+  const lastUnderscoreIdx = filename.lastIndexOf('_');
+  const lastDotIdx = filename.lastIndexOf('.');
+  if (lastUnderscoreIdx < 0 || lastDotIdx <= lastUnderscoreIdx) {
+    return null;
+  }
+  return getDifficultyByName(filename.substring(lastUnderscoreIdx + 1, lastDotIdx));
 }
 
 /** @return class name to be applied on HTML elements */

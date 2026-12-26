@@ -191,8 +191,19 @@ import {performLocalization} from './localizePage';
               break;
             }
             if (prevLine.trim().length === 0) {
-              const aboveLine = lines[lines.length - 2];
-              const aboveJ = aboveLine?.match(/\d+/g);
+              let lookback = lines.length - 2;
+              while (lookback >= 0 && lines[lookback].trim().length === 0) {
+                lookback--;
+              }
+              const aboveLine = lines[lookback];
+              if (
+                !aboveLine ||
+                /(\d+\.\d+)%/.test(aboveLine) ||
+                /TRACK 0*\d+/.test(aboveLine)
+              ) {
+                break;
+              }
+              const aboveJ = aboveLine.match(/\d+/g);
               if (
                 !aboveJ ||
                 aboveJ.length < JUDGEMENTS_LEN - 1 ||
@@ -274,10 +285,12 @@ import {performLocalization} from './localizePage';
   const songTitle = searchParams.get(QueryParam.SongTitle);
   const noteDetail = searchParams.get(QueryParam.NoteDetails);
   if (songTitle && noteDetail) {
-    document.title = `${songTitle} - ${document.title}`;
     const judgements = parseJudgement(noteDetail);
-    analyzeNoteDetails(songTitle, judgements);
-    shouldShowInput = false;
+    if (judgements.length >= 4) {
+      document.title = `${songTitle} - ${document.title}`;
+      analyzeNoteDetails(songTitle, judgements);
+      shouldShowInput = false;
+    }
   }
   document.getElementById('resetLink').classList[shouldShowInput ? 'add' : 'remove']('hidden');
   document.getElementById('inputContainer').classList[shouldShowInput ? 'remove' : 'add']('hidden');

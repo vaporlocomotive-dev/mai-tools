@@ -64,8 +64,12 @@ export function compareSongsByNextRating(
 ) {
   const nextRating1 = record1.target;
   const nextRating2 = record2.target;
-  if (!nextRating1 || !nextRating2) {
+  if (!nextRating1 && !nextRating2) {
     return 0;
+  } else if (!nextRating1) {
+    return 1;
+  } else if (!nextRating2) {
+    return -1;
   }
   return (
     compareNumbers(nextRating1.delta, nextRating2.delta) ||
