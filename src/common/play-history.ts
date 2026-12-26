@@ -3,7 +3,7 @@ import {getChartType} from './chart-type';
 import {fixTimezone} from './date-util';
 import {Difficulty, getDifficultyByName} from './difficulties';
 import {calculateDetailedDxStar, getDxStarText} from './dx-star';
-import {extractImageToken} from './fetch-score-util';
+import {extractImageStem} from './fetch-score-util';
 import {getSongGenreFromImg, normalizeSongName} from './song-name-helper';
 import {SongDatabase} from './song-props';
 
@@ -123,21 +123,18 @@ function getDxStar(row: HTMLElement): string {
 
 function getRank(row: HTMLElement): string {
   const img = row.querySelector('img.playlog_scorerank') as HTMLImageElement | null;
-  if (!img || !img.src) {
+  const stem = img ? extractImageStem(img.src) : null;
+  if (!stem) {
     return '';
   }
-  const token = extractImageToken(img.src, '/');
-  if (!token) {
-    return '';
-  }
-  return token.replace('plus', '+').toUpperCase();
+  return stem.replace('plus', '+').toUpperCase();
 }
 
 function getApFcStatus(row: HTMLElement): string | undefined {
   const stampImgs = row.querySelectorAll(
     '.playlog_result_innerblock > img'
   ) as NodeListOf<HTMLImageElement>;
-  const fcapImgName = extractImageToken(stampImgs[0]?.src, '/');
+  const fcapImgName = stampImgs[0] ? extractImageStem(stampImgs[0].src) : null;
   if (!fcapImgName) {
     return undefined;
   }
@@ -156,7 +153,7 @@ function getMarks(row: HTMLElement): string {
   const stampImgs = row.querySelectorAll(
     '.playlog_result_innerblock > img'
   ) as NodeListOf<HTMLImageElement>;
-  const fullSyncImgName = extractImageToken(stampImgs[1]?.src, '/');
+  const fullSyncImgName = stampImgs[1] ? extractImageStem(stampImgs[1].src) : null;
   if (fullSyncImgName && SYNC_IMG_NAME_TO_TEXT.has(fullSyncImgName)) {
     results.push(SYNC_IMG_NAME_TO_TEXT.get(fullSyncImgName));
   }

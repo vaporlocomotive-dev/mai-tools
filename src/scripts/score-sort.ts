@@ -2,7 +2,7 @@ import {ChartType, getChartType} from '../common/chart-type';
 import {DIFFICULTIES, Difficulty} from '../common/difficulties';
 import {getDxStarText} from '../common/dx-star';
 import {
-  extractImageToken,
+  extractStatusToken,
   getAchievement,
   getApFcStatus,
   getChartDifficulty,
@@ -351,7 +351,7 @@ type Cache = {
     } catch {
       return null;
     }
-    const lowercaseRank = extractImageToken(rankImgPath, '_');
+    const lowercaseRank = extractStatusToken(rankImgPath);
     if (!lowercaseRank || lowercaseRank === 'back') {
       return null;
     }
@@ -414,11 +414,8 @@ type Cache = {
   }
 
   function getVsResult(row: HTMLElement) {
-    const img = row.querySelector('tr:first-child td:nth-child(2) img');
-    if (!img || !(img as HTMLImageElement).src) {
-      return null;
-    }
-    const token = extractImageToken((img as HTMLImageElement).src, '_');
+    const img = row.querySelector('tr:first-child td:nth-child(2) img') as HTMLImageElement | null;
+    const token = img ? extractStatusToken(img.src) : null;
     return token ? token.toUpperCase() : null;
   }
 

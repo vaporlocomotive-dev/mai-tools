@@ -23,7 +23,9 @@ export function calculateFullRating(
   let allLvs: number[] = [];
   for (const song of songs) {
     allLvs = allLvs.concat(
-      song.lv.filter((lv) => typeof lv === 'number' && lv !== 0).map((lv) => Math.abs(lv)),
+      song.lv
+        .filter((lv) => typeof lv === 'number' && Number.isFinite(lv) && lv !== 0)
+        .map((lv) => Math.abs(lv)),
     );
   }
   allLvs.sort(compareNumber);

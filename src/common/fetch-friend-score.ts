@@ -72,8 +72,8 @@ function processRow(
     const props = songDb.getSongProperties(songName, state.genre, chartType);
     let level = props ? props.lv[difficulty] : 0;
     if (!level) {
-      const rawLv = getChartLevel(row);
-      level = rawLv && /\d/.test(rawLv) ? -getMinConstant(songDb.gameVer, rawLv) : 0;
+      const rawLv = getChartLevel(row)?.trim() ?? '';
+      level = /^\d/.test(rawLv) ? -getMinConstant(songDb.gameVer, rawLv) : 0;
     }
     return {
       songName,

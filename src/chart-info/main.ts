@@ -201,7 +201,7 @@ import {performLocalization} from './localizePage';
                 break;
               }
               lines.pop();
-              noteDetails = trimSpaces(lines.pop()) + '_' + noteDetails;
+              i--;
               continue;
             }
             const prevJ = prevLine.match(/\d+/g);
@@ -215,11 +215,14 @@ import {performLocalization} from './localizePage';
         }
       }
       const achievementMatch = currentLine.match(/(\d+\.\d+)%/);
-      if (achievementMatch) {
+      if (achievementMatch && !query.has(QueryParam.Achievement)) {
         query.set(QueryParam.Achievement, achievementMatch[1]);
+        while (lines.length > 0 && lines[lines.length - 1].trim().length === 0) {
+          lines.pop();
+        }
         const titleLine = lines.pop();
         if (titleLine != null && titleLine.trim().length > 0) {
-          query.set(QueryParam.SongTitle, titleLine);
+          query.set(QueryParam.SongTitle, titleLine.trim());
         }
         continue;
       }

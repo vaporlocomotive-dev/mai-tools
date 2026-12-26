@@ -60,7 +60,7 @@ export function getAchievement(row: HTMLElement, isFriendScore = false): number 
   return elem instanceof HTMLElement ? parseFloat(elem.innerText) : 0;
 }
 
-export function extractImageToken(src: string, delimiter: '_' | '/' = '_'): string | null {
+export function extractImageStem(src: string): string | null {
   if (!src) {
     return null;
   }
@@ -68,18 +68,22 @@ export function extractImageToken(src: string, delimiter: '_' | '/' = '_'): stri
   const lastSlashIdx = cleanSrc.lastIndexOf('/');
   const filename = lastSlashIdx >= 0 ? cleanSrc.substring(lastSlashIdx + 1) : cleanSrc;
   const lastDotIdx = filename.lastIndexOf('.');
-  if (delimiter === '/') {
-    return lastDotIdx > 0 ? filename.substring(0, lastDotIdx) : null;
-  }
-  const lastUnderscoreIdx = filename.lastIndexOf('_');
-  if (lastUnderscoreIdx < 0 || lastDotIdx <= lastUnderscoreIdx) {
+  if (lastDotIdx <= 0) {
     return null;
   }
-  return filename.substring(lastUnderscoreIdx + 1, lastDotIdx);
+  return filename.substring(0, lastDotIdx);
 }
 
-function extractStatusToken(src: string): string | null {
-  return extractImageToken(src, '_');
+export function extractStatusToken(src: string): string | null {
+  const stem = extractImageStem(src);
+  if (!stem) {
+    return null;
+  }
+  const lastUnderscoreIdx = stem.lastIndexOf('_');
+  if (lastUnderscoreIdx < 0 || lastUnderscoreIdx === stem.length - 1) {
+    return null;
+  }
+  return stem.substring(lastUnderscoreIdx + 1);
 }
 
 export function getApFcStatus(row: HTMLElement, isFriendScore = false) {
@@ -127,7 +131,7 @@ export function getFriendDxStar(row: HTMLElement): number {
       baseUrl && baseUrl !== 'about:blank'
         ? new URL(img.src, baseUrl).pathname
         : new URL(img.src).pathname;
-    const token = extractImageToken(imgPath, '_');
+    const token = extractStatusToken(imgPath);
     if (!token) {
       console.warn('invalid dx star ' + img.src);
       return 0;
