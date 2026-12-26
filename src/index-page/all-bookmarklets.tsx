@@ -120,7 +120,7 @@ const analyzeFriendRating: Bookmarklet = {
   itemTitleByLang: {
     [Language.zh_TW]: '分析好友 DX Rating',
     [Language.en_US]: "Analyze Friend's DX Rating",
-    [Language.ko_KR]: '친구의 디럭스 레이팅을 분석합니다.',
+    [Language.ko_KR]: '친구의 디럭스 레이팅 분석',
   },
   featureByLang: {
     [Language.zh_TW]: '功能：可分析朋友的 DX Rating 組成。',

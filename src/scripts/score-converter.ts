@@ -6,7 +6,7 @@
  */
 import {getDifficultyForRecord} from '../common/difficulties';
 import {calculateDetailedDxStar} from '../common/dx-star';
-import {getSongName} from '../common/fetch-score-util';
+import {extractImageStem, getSongName} from '../common/fetch-score-util';
 import {isMaimaiNetOrigin} from '../common/game-region';
 import {getInitialLanguage, Language} from '../common/lang';
 import {getEpochTimeFromText, removeScrollControl} from '../common/net-helpers';
@@ -172,11 +172,10 @@ declare global {
 
   function getRankTitle(e: HTMLElement) {
     const img = e.querySelector('.playlog_scorerank') as HTMLImageElement | null;
-    if (!img || !img.src) {
+    const title = img ? extractImageStem(img.src) : null;
+    if (!title) {
       return '';
     }
-    const src = img.src.replace(/\?ver=.*$/, '');
-    const title = src.substring(src.lastIndexOf('/') + 1, src.lastIndexOf('.'));
     return title.toUpperCase().replace('PLUS', '+');
   }
 
@@ -192,12 +191,8 @@ declare global {
     const img = e.querySelector(
       '.playlog_result_innerblock > img:nth-child(2)'
     ) as HTMLImageElement | null;
-    if (!img || !img.src) {
-      return Promise.resolve(null);
-    }
-    const src = img.src.replace(/\?ver=.*$/, '');
-    const title = src.substring(src.lastIndexOf('/') + 1, src.lastIndexOf('.'));
-    if (title === 'fc_dummy') {
+    const title = img ? extractImageStem(img.src) : null;
+    if (!title || title === 'fc_dummy') {
       return Promise.resolve(null);
     }
     return (
@@ -211,11 +206,10 @@ declare global {
     const img = e.querySelector(
       '.playlog_result_innerblock > img:nth-child(3)'
     ) as HTMLImageElement | null;
-    if (!img || !img.src) {
+    const title = img ? extractImageStem(img.src) : null;
+    if (!title) {
       return null;
     }
-    const src = img.src.replace(/\?ver=.*$/, '');
-    const title = src.substring(src.lastIndexOf('/') + 1, src.lastIndexOf('.'));
     switch (title) {
       case 'fs':
         return 'FS';

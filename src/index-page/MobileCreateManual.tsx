@@ -62,6 +62,7 @@ export const MobileCreateManual = () => {
       const t = inputRef.current;
       const fallbackCopy = () => {
         t.select();
+        t.setSelectionRange?.(0, t.value.length);
         document.execCommand('copy');
       };
       try {
