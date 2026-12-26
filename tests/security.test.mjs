@@ -674,17 +674,34 @@ function createFixtureDist(baseDir, {
   for (const target of targets) {
     const dir = path.join(baseDir, 'extensions', target.name);
     fs.mkdirSync(dir, {recursive: true});
-    const manifest = JSON.stringify({manifest_version: 3, name: 'mai-tools', version: '0.26.1.1'});
+    const manifest = JSON.stringify({
+      manifest_version: 3,
+      name: 'mai-tools',
+      version: '0.26.1.1',
+      icons: {
+        16: 'icons/icon-16.png',
+        32: 'icons/icon-32.png',
+        48: 'icons/icon-48.png',
+        128: 'icons/icon-128.png',
+      },
+    });
     const contentScript = `const url = chrome.runtime.getURL("all-in-one.js");\n`;
     const files = {
       'all-in-one.js': bundleText,
       'content-script.js': contentScript,
       'manifest.json': manifest,
+      'icons/icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>\n',
+      'icons/icon-16.png': Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+      'icons/icon-32.png': Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+      'icons/icon-48.png': Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+      'icons/icon-128.png': Buffer.from([0x89, 0x50, 0x4e, 0x47]),
       ...target.extraFiles,
     };
     const zipEntries = [];
     for (const [name, content] of Object.entries(files)) {
-      fs.writeFileSync(path.join(dir, name), content);
+      const destPath = path.join(dir, name);
+      fs.mkdirSync(path.dirname(destPath), {recursive: true});
+      fs.writeFileSync(destPath, content);
       zipEntries.push({name, data: content});
     }
     if (target.name === 'chrome' && extraZipEntries.length > 0) {
@@ -797,24 +814,23 @@ describe('Distribution workflow and script supply-chain hardening', () => {
   it('generate-distribution.sh avoids Info-ZIP -- before archive name and packages valid zips end-to-end', (t) => {
     const scriptPath = path.join(repoRoot, 'scripts', 'generate-distribution.sh');
     const script = fs.readFileSync(scriptPath, 'utf8');
+    const packerScript = fs.readFileSync(
+      path.join(repoRoot, 'scripts', 'pack-extension.mjs'),
+      'utf8',
+    );
 
     assert.equal(
       /^\s*zip\b[^\n]*\s--\s/m.test(script),
       false,
       'Info-ZIP rejects -- before the archive filename',
     );
-    assert.match(script, /zip -X -q -@ "\$tmp_zip" < "\$list_file"/);
+    assert.match(script, /node "\$ROOT_DIR\/scripts\/pack-extension\.mjs" \. "\$tmp_zip"/);
     assert.match(script, /TMP_DIR=\$\(CDPATH= cd -- "\$TMP_DIR" && pwd\) \|\| exit 1/);
     assert.match(script, /case "\$tmp_zip" in\r?\n\s*\/\*\) ;;/);
-    assert.match(script, /\[ ! -s "\$list_file" \]/);
+    assert.match(packerScript, /if \(files\.length === 0\)/);
 
     if (process.platform === 'win32') {
-      t.diagnostic('Skipping live sh/zip packaging test on win32');
-      return;
-    }
-    const zipCheck = spawnSync('sh', ['-c', 'command -v zip'], {encoding: 'utf8'});
-    if (zipCheck.status !== 0) {
-      t.diagnostic('Skipping live sh/zip packaging test: zip binary not found');
+      t.diagnostic('Skipping live sh packaging test on win32');
       return;
     }
 
@@ -831,6 +847,14 @@ describe('Distribution workflow and script supply-chain hardening', () => {
 
       const copiedScript = path.join(scriptsDir, 'generate-distribution.sh');
       fs.writeFileSync(copiedScript, script.replace(/\r\n/g, '\n'), {mode: 0o755});
+      fs.copyFileSync(
+        path.join(repoRoot, 'scripts', 'generate-icons.mjs'),
+        path.join(scriptsDir, 'generate-icons.mjs'),
+      );
+      fs.copyFileSync(
+        path.join(repoRoot, 'scripts', 'pack-extension.mjs'),
+        path.join(scriptsDir, 'pack-extension.mjs'),
+      );
       fs.copyFileSync(
         path.join(repoRoot, 'extensions', 'samsung-internet', 'README.md'),
         path.join(samsungDir, 'README.md'),
