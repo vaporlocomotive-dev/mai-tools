@@ -131,6 +131,109 @@ test('R15-01b: chart-info keeps input visible when nd query param is malformed',
   assert.equal(doc.title, 'Chart info');
 });
 
+test('R15-01c: chart-info skips multiple consecutive blank lines between judgement rows', () => {
+  const paste = [
+    'TRACK 01 2026/01/01 12:00',
+    'Test Song',
+    '100.5000%',
+    '100 0 0 0 0',
+    '',
+    '',
+    '20 0 0 0 0',
+    '   ',
+    '',
+    '10 0 0 0 0',
+    '30 0 0 0 0',
+    '5 0 0 0 0',
+  ].join('\n');
+  const doc = makeChartInfoDoc(paste);
+  const assigned = [];
+  doc.location.assign = (url) => assigned.push(url);
+  const win = {
+    location: doc.location,
+    localStorage: createMockStorage(),
+    origin: doc.location.origin,
+    addEventListener() {},
+    removeEventListener() {},
+  };
+
+  withDomGlobals({document: doc, window: win}, () => {
+    loadModule('chart-info/main.js', {fresh: true});
+    doc.getElementById('analyze').dispatchEvent({type: 'click', preventDefault() {}});
+  });
+
+  assert.equal(assigned.length, 1);
+  const params = new URL(assigned[0]).searchParams;
+  assert.equal(
+    params.get('nd'),
+    '100-0-0-0-0_20-0-0-0-0_10-0-0-0-0_30-0-0-0-0_5-0-0-0-0',
+  );
+});
+
+test('R15-01d: chart-info does not mis-read blank-separated TRACK or % header with 4 integers as a judgement row', () => {
+  const cases = [
+    [
+      'TRACK 01 2026/01/01',
+      '',
+      'Test Song',
+      '100.5000%',
+      '',
+      '100 0 0 0 0',
+      '20 0 0 0 0',
+      '10 0 0 0 0',
+      '5 0 0 0 0',
+    ],
+    [
+      'TRACK 01 2026/01/01',
+      '',
+      '1 2 100.5000%',
+      '',
+      'Test Song',
+      '',
+      '100 0 0 0 0',
+      '20 0 0 0 0',
+      '10 0 0 0 0',
+      '5 0 0 0 0',
+    ],
+    [
+      'Test Song',
+      '100.5000%',
+      'TRACK 01 2026/01/01',
+      '',
+      '100 0 0 0 0',
+      '20 0 0 0 0',
+      '10 0 0 0 0',
+      '5 0 0 0 0',
+    ],
+  ];
+
+  for (const lines of cases) {
+    const doc = makeChartInfoDoc(lines.join('\n'));
+    const assigned = [];
+    doc.location.assign = (url) => assigned.push(url);
+    const win = {
+      location: doc.location,
+      localStorage: createMockStorage(),
+      origin: doc.location.origin,
+      addEventListener() {},
+      removeEventListener() {},
+    };
+
+    withDomGlobals({document: doc, window: win}, () => {
+      loadModule('chart-info/main.js', {fresh: true});
+      doc.getElementById('analyze').dispatchEvent({type: 'click', preventDefault() {}});
+    });
+
+    assert.equal(assigned.length, 1, `Expected redirect for:\n${lines.join('\n')}`);
+    const params = new URL(assigned[0]).searchParams;
+    assert.equal(
+      params.get('nd'),
+      '100-0-0-0-0_20-0-0-0-0_10-0-0-0-0_5-0-0-0-0',
+      `Unexpected nd for:\n${lines.join('\n')}`,
+    );
+  }
+});
+
 test('R15-02: difficulties, play-history, score-converter, and score-sort safely parse image tokens with query/hash/extensionless URLs', () => {
   const {getDifficultyForRecord} = loadModule('common/difficulties.js');
   const {getPlayRecordFromRow} = loadModule('common/play-history.js');
