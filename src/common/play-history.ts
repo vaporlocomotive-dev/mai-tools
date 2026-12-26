@@ -3,6 +3,7 @@ import {getChartType} from './chart-type';
 import {fixTimezone} from './date-util';
 import {Difficulty, getDifficultyByName} from './difficulties';
 import {calculateDetailedDxStar, getDxStarText} from './dx-star';
+import {extractImageToken} from './fetch-score-util';
 import {getSongGenreFromImg, normalizeSongName} from './song-name-helper';
 import {SongDatabase} from './song-props';
 
@@ -125,22 +126,21 @@ function getRank(row: HTMLElement): string {
   if (!img || !img.src) {
     return '';
   }
-  const rankImgSrc = img.src.replace(/\?ver=.*$/, '');
-  return rankImgSrc
-    .substring(rankImgSrc.lastIndexOf('/') + 1, rankImgSrc.lastIndexOf('.'))
-    .replace('plus', '+')
-    .toUpperCase();
+  const token = extractImageToken(img.src, '/');
+  if (!token) {
+    return '';
+  }
+  return token.replace('plus', '+').toUpperCase();
 }
 
 function getApFcStatus(row: HTMLElement): string | undefined {
   const stampImgs = row.querySelectorAll(
     '.playlog_result_innerblock > img'
   ) as NodeListOf<HTMLImageElement>;
-  const fcapSrc = stampImgs[0]?.src?.replace(/\?ver=.*$/, '');
-  if (!fcapSrc) {
+  const fcapImgName = extractImageToken(stampImgs[0]?.src, '/');
+  if (!fcapImgName) {
     return undefined;
   }
-  const fcapImgName = fcapSrc.substring(fcapSrc.lastIndexOf('/') + 1, fcapSrc.lastIndexOf('.'));
   return AP_FC_IMG_NAME_TO_TEXT.get(fcapImgName);
 }
 
@@ -156,15 +156,9 @@ function getMarks(row: HTMLElement): string {
   const stampImgs = row.querySelectorAll(
     '.playlog_result_innerblock > img'
   ) as NodeListOf<HTMLImageElement>;
-  const fullSyncSrc = stampImgs[1]?.src?.replace(/\?ver=.*$/, '');
-  if (fullSyncSrc) {
-    const fullSyncImgName = fullSyncSrc.substring(
-      fullSyncSrc.lastIndexOf('/') + 1,
-      fullSyncSrc.lastIndexOf('.')
-    );
-    if (SYNC_IMG_NAME_TO_TEXT.has(fullSyncImgName)) {
-      results.push(SYNC_IMG_NAME_TO_TEXT.get(fullSyncImgName));
-    }
+  const fullSyncImgName = extractImageToken(stampImgs[1]?.src, '/');
+  if (fullSyncImgName && SYNC_IMG_NAME_TO_TEXT.has(fullSyncImgName)) {
+    results.push(SYNC_IMG_NAME_TO_TEXT.get(fullSyncImgName));
   }
 
   // DX Star

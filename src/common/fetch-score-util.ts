@@ -60,19 +60,26 @@ export function getAchievement(row: HTMLElement, isFriendScore = false): number 
   return elem instanceof HTMLElement ? parseFloat(elem.innerText) : 0;
 }
 
-function extractStatusToken(src: string): string | null {
+export function extractImageToken(src: string, delimiter: '_' | '/' = '_'): string | null {
   if (!src) {
     return null;
   }
   const cleanSrc = src.replace(/[?#].*$/, '');
   const lastSlashIdx = cleanSrc.lastIndexOf('/');
   const filename = lastSlashIdx >= 0 ? cleanSrc.substring(lastSlashIdx + 1) : cleanSrc;
-  const lastUnderscoreIdx = filename.lastIndexOf('_');
   const lastDotIdx = filename.lastIndexOf('.');
+  if (delimiter === '/') {
+    return lastDotIdx > 0 ? filename.substring(0, lastDotIdx) : null;
+  }
+  const lastUnderscoreIdx = filename.lastIndexOf('_');
   if (lastUnderscoreIdx < 0 || lastDotIdx <= lastUnderscoreIdx) {
     return null;
   }
   return filename.substring(lastUnderscoreIdx + 1, lastDotIdx);
+}
+
+function extractStatusToken(src: string): string | null {
+  return extractImageToken(src, '_');
 }
 
 export function getApFcStatus(row: HTMLElement, isFriendScore = false) {
@@ -120,7 +127,12 @@ export function getFriendDxStar(row: HTMLElement): number {
       baseUrl && baseUrl !== 'about:blank'
         ? new URL(img.src, baseUrl).pathname
         : new URL(img.src).pathname;
-    dxStar = imgPath.substring(imgPath.lastIndexOf('_') + 1, imgPath.lastIndexOf('.'));
+    const token = extractImageToken(imgPath, '_');
+    if (!token) {
+      console.warn('invalid dx star ' + img.src);
+      return 0;
+    }
+    dxStar = token;
     const dxStarInt = parseInt(dxStar);
     if (isNaN(dxStarInt) || dxStarInt < 0) {
       console.warn('invalid dx star ' + dxStar);

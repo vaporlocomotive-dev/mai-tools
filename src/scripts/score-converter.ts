@@ -6,7 +6,7 @@
  */
 import {getDifficultyForRecord} from '../common/difficulties';
 import {calculateDetailedDxStar} from '../common/dx-star';
-import {getSongName} from '../common/fetch-score-util';
+import {extractImageToken, getSongName} from '../common/fetch-score-util';
 import {isMaimaiNetOrigin} from '../common/game-region';
 import {getInitialLanguage, Language} from '../common/lang';
 import {getEpochTimeFromText, removeScrollControl} from '../common/net-helpers';
@@ -175,8 +175,10 @@ declare global {
     if (!img || !img.src) {
       return '';
     }
-    const src = img.src.replace(/\?ver=.*$/, '');
-    const title = src.substring(src.lastIndexOf('/') + 1, src.lastIndexOf('.'));
+    const title = extractImageToken(img.src, '/');
+    if (!title) {
+      return '';
+    }
     return title.toUpperCase().replace('PLUS', '+');
   }
 
@@ -195,9 +197,8 @@ declare global {
     if (!img || !img.src) {
       return Promise.resolve(null);
     }
-    const src = img.src.replace(/\?ver=.*$/, '');
-    const title = src.substring(src.lastIndexOf('/') + 1, src.lastIndexOf('.'));
-    if (title === 'fc_dummy') {
+    const title = extractImageToken(img.src, '/');
+    if (!title || title === 'fc_dummy') {
       return Promise.resolve(null);
     }
     return (
@@ -214,8 +215,7 @@ declare global {
     if (!img || !img.src) {
       return null;
     }
-    const src = img.src.replace(/\?ver=.*$/, '');
-    const title = src.substring(src.lastIndexOf('/') + 1, src.lastIndexOf('.'));
+    const title = extractImageToken(img.src, '/');
     switch (title) {
       case 'fs':
         return 'FS';

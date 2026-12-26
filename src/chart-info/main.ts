@@ -200,6 +200,7 @@ import {performLocalization} from './localizePage';
               ) {
                 break;
               }
+              lines.pop();
               noteDetails = trimSpaces(lines.pop()) + '_' + noteDetails;
               continue;
             }
@@ -270,10 +271,12 @@ import {performLocalization} from './localizePage';
   const songTitle = searchParams.get(QueryParam.SongTitle);
   const noteDetail = searchParams.get(QueryParam.NoteDetails);
   if (songTitle && noteDetail) {
-    document.title = `${songTitle} - ${document.title}`;
     const judgements = parseJudgement(noteDetail);
-    analyzeNoteDetails(songTitle, judgements);
-    shouldShowInput = false;
+    if (judgements.length >= 4) {
+      document.title = `${songTitle} - ${document.title}`;
+      analyzeNoteDetails(songTitle, judgements);
+      shouldShowInput = false;
+    }
   }
   document.getElementById('resetLink').classList[shouldShowInput ? 'add' : 'remove']('hidden');
   document.getElementById('inputContainer').classList[shouldShowInput ? 'remove' : 'add']('hidden');

@@ -2,6 +2,7 @@ import {ChartType, getChartType} from '../common/chart-type';
 import {DIFFICULTIES, Difficulty} from '../common/difficulties';
 import {getDxStarText} from '../common/dx-star';
 import {
+  extractImageToken,
   getAchievement,
   getApFcStatus,
   getChartDifficulty,
@@ -350,11 +351,8 @@ type Cache = {
     } catch {
       return null;
     }
-    const lowercaseRank = rankImgPath.substring(
-      rankImgPath.lastIndexOf('_') + 1,
-      rankImgPath.lastIndexOf('.')
-    );
-    if (lowercaseRank === 'back') {
+    const lowercaseRank = extractImageToken(rankImgPath, '_');
+    if (!lowercaseRank || lowercaseRank === 'back') {
       return null;
     }
     return lowercaseRank.replace('p', '+').toUpperCase();
@@ -420,10 +418,8 @@ type Cache = {
     if (!img || !(img as HTMLImageElement).src) {
       return null;
     }
-    const imgSrc = (img as HTMLImageElement).src.replace(/\?ver=.*$/, '');
-    const lastUnderscoreIdx = imgSrc.lastIndexOf('_');
-    const lastDotIdx = imgSrc.lastIndexOf('.');
-    return imgSrc.substring(lastUnderscoreIdx + 1, lastDotIdx).toUpperCase();
+    const token = extractImageToken((img as HTMLImageElement).src, '_');
+    return token ? token.toUpperCase() : null;
   }
 
   function sortRowsByVsResult(rows: NodeListOf<HTMLElement>, reverse: boolean) {
