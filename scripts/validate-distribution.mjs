@@ -29,24 +29,32 @@ const extraForbiddenOrigins = (process.env.MAI_TOOLS_FORBIDDEN_BASE_URLS || '')
   .filter(Boolean);
 const forbiddenOrigins = [...new Set([...defaultForbiddenOrigins, ...extraForbiddenOrigins])];
 
+const iconFiles = [
+  'icons/icon.svg',
+  'icons/icon-16.png',
+  'icons/icon-32.png',
+  'icons/icon-48.png',
+  'icons/icon-128.png',
+];
+
 const extensionTargets = [
   {
     name: 'chrome',
     dir: 'extensions/chrome',
     zip: 'mai-tools-chrome-extension.zip',
-    files: ['all-in-one.js', 'content-script.js', 'manifest.json'],
+    files: ['all-in-one.js', 'content-script.js', 'manifest.json', ...iconFiles],
   },
   {
     name: 'firefox',
     dir: 'extensions/firefox',
     zip: 'mai-tools-firefox-extension.zip',
-    files: ['all-in-one.js', 'content-script.js', 'manifest.json'],
+    files: ['all-in-one.js', 'content-script.js', 'manifest.json', ...iconFiles],
   },
   {
     name: 'samsung-internet',
     dir: 'extensions/samsung-internet',
     zip: 'mai-tools-samsung-internet-extension.zip',
-    files: ['all-in-one.js', 'content-script.js', 'manifest.json', 'README.md'],
+    files: ['all-in-one.js', 'content-script.js', 'manifest.json', 'README.md', ...iconFiles],
   },
 ];
 
@@ -294,6 +302,12 @@ for (const target of extensionTargets) {
       const manifest = JSON.parse(readText(manifestPath));
       validateVersion(manifest.version, `${target.name} manifest`);
       versions.set(target.name, manifest.version);
+      for (const size of [16, 32, 48, 128]) {
+        check(
+          manifest.icons && manifest.icons[size] === `icons/icon-${size}.png`,
+          `${target.name} manifest must declare icons.${size} -> icons/icon-${size}.png`,
+        );
+      }
     } catch (err) {
       fail(`${manifestPath} is not valid JSON: ${err.message}`);
     }

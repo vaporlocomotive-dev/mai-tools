@@ -132,10 +132,23 @@ esac
 TMP_DIR=$(mktemp -d "$TMP_BASE/mai-tools-dist.XXXXXX") || exit 1
 TMP_DIR=$(CDPATH= cd -- "$TMP_DIR" && pwd) || exit 1
 
+ensure_not_symlink "$ROOT_DIR/assets"
+ensure_not_symlink "$ROOT_DIR/assets/icons"
 for ext in chrome firefox samsung-internet; do
   ext_dir="$ROOT_DIR/extensions/$ext"
   ensure_not_symlink "$ext_dir"
   mkdir -p -- "$ext_dir"
+  if [ -n "$(find "$ext_dir" -type l)" ]; then
+    printf 'Refusing to package symlink inside %s\n' "$ext_dir" >&2
+    exit 1
+  fi
+done
+
+printf 'Generating icon set\n'
+node "$ROOT_DIR/scripts/generate-icons.mjs"
+
+for ext in chrome firefox samsung-internet; do
+  ext_dir="$ROOT_DIR/extensions/$ext"
   if [ -n "$(find "$ext_dir" -type l)" ]; then
     printf 'Refusing to package symlink inside %s\n' "$ext_dir" >&2
     exit 1
@@ -155,7 +168,8 @@ cat > "$ROOT_DIR/install-mai-tools.meta.js" <<META
 // @namespace    https://github.com/vaporlocomotive-dev/mai-tools
 // @version      $VERSION
 // @description  run mai-tools on all maimaidx-net pages
-// @author       Ming-yuen Jien
+// @author       Ming-Yuan Jian
+// @contributor  hvboq (distribution & packaging)
 // @match        https://maimaidx.jp/*
 // @match        https://maimaidx-eng.com/*
 // @icon         data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==
@@ -171,7 +185,8 @@ cat > "$ROOT_DIR/install-mai-tools.user.js" <<USER
 // @namespace    https://github.com/vaporlocomotive-dev/mai-tools
 // @version      $VERSION
 // @description  run mai-tools on all maimaidx-net pages
-// @author       Ming-yuen Jien
+// @author       Ming-Yuan Jian
+// @contributor  hvboq (distribution & packaging)
 // @match        https://maimaidx.jp/*
 // @match        https://maimaidx-eng.com/*
 // @icon         data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==
@@ -221,6 +236,12 @@ cat > "$ROOT_DIR/extensions/chrome/manifest.json" <<MANIFEST_CHROME
   "name": "mai-tools",
   "version": "$VERSION",
   "description": "Run mai-tools on all maimaidx-net pages.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "content_scripts": [
     {
       "matches": [
@@ -276,6 +297,12 @@ cat > "$ROOT_DIR/extensions/firefox/manifest.json" <<MANIFEST_FIREFOX
   "name": "mai-tools",
   "version": "$VERSION",
   "description": "Run mai-tools on all maimaidx-net pages.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "browser_specific_settings": {
     "gecko": {
       "id": "mai-tools@vaporlocomotive-dev.github.io"
@@ -336,6 +363,12 @@ cat > "$ROOT_DIR/extensions/samsung-internet/manifest.json" <<MANIFEST_SAMSUNG
   "name": "mai-tools",
   "version": "$VERSION",
   "description": "Run mai-tools on all maimaidx-net pages in Samsung Internet.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "content_scripts": [
     {
       "matches": [
@@ -372,7 +405,6 @@ pack_extension() {
   stage_dir="$TMP_DIR/$ext"
   tmp_zip="$TMP_DIR/mai-tools-$ext-extension.zip"
   dest_zip="$ROOT_DIR/mai-tools-$ext-extension.zip"
-  list_file="$TMP_DIR/$ext-files.txt"
 
   case "$tmp_zip" in
     /*) ;;
@@ -393,16 +425,7 @@ pack_extension() {
   (
     export TZ=UTC
     cd -- "$stage_dir" || exit 1
-    find . -exec touch -t 200001010000 {} +
-    find . -type f > "$list_file.raw"
-    LC_ALL=C sort -- "$list_file.raw" > "$list_file"
-    if [ ! -s "$list_file" ]; then
-      printf 'No files found to package in %s\n' "$stage_dir" >&2
-      exit 1
-    fi
-    # Info-ZIP rejects `--` before the archive name; $tmp_zip is validated to start with `/`,
-    # and `-@` reads `./`-prefixed file paths from stdin rather than CLI operands.
-    zip -X -q -@ "$tmp_zip" < "$list_file"
+    node "$ROOT_DIR/scripts/pack-extension.mjs" . "$tmp_zip"
   )
   mv -f -- "$tmp_zip" "$dest_zip"
 }
