@@ -1026,4 +1026,157 @@ describe('Distribution workflow and script supply-chain hardening', () => {
       fs.rmSync(symlinkFileDir, {recursive: true, force: true});
     }
   });
+
+  it('update-distribution.yml and generate-distribution.sh guard ancestor and assets/icons symlinks', () => {
+    const workflow = fs.readFileSync(
+      path.join(repoRoot, '.github', 'workflows', 'update-distribution.yml'),
+      'utf8',
+    );
+    assert.match(workflow, /while \[ "\$ancestor" != "\." \] && \[ "\$ancestor" != "\/" \]/);
+    assert.match(workflow, /Destination ancestor directory missing or symlink/);
+
+    const script = fs.readFileSync(
+      path.join(repoRoot, 'scripts', 'generate-distribution.sh'),
+      'utf8',
+    );
+    assert.match(script, /ensure_not_symlink "\$ROOT_DIR\/extensions"/);
+    assert.match(script, /find "\$ROOT_DIR\/assets\/icons" -type l/);
+  });
+
+  it('generate-icons.mjs refuses symlink directories and files', (t) => {
+    const scriptSrc = path.join(repoRoot, 'scripts', 'generate-icons.mjs');
+    const dirSymWork = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-icons-dirsym-'));
+    try {
+      const scriptsDir = path.join(dirSymWork, 'scripts');
+      const outsideDir = path.join(dirSymWork, 'outside');
+      const assetsDir = path.join(dirSymWork, 'assets');
+      fs.mkdirSync(scriptsDir, {recursive: true});
+      fs.mkdirSync(outsideDir, {recursive: true});
+      fs.mkdirSync(assetsDir, {recursive: true});
+      fs.copyFileSync(scriptSrc, path.join(scriptsDir, 'generate-icons.mjs'));
+      const symType = process.platform === 'win32' ? 'junction' : 'dir';
+      fs.symlinkSync(outsideDir, path.join(assetsDir, 'icons'), symType);
+
+      const res = spawnSync(process.execPath, [path.join(scriptsDir, 'generate-icons.mjs')], {
+        cwd: dirSymWork,
+        encoding: 'utf8',
+      });
+      assert.notEqual(res.status, 0);
+      assert.match(res.stderr, /Refusing to follow symlink directory/);
+      assert.deepEqual(fs.readdirSync(outsideDir), []);
+    } finally {
+      fs.rmSync(dirSymWork, {recursive: true, force: true});
+    }
+
+    const fileSymWork = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-icons-filesym-'));
+    try {
+      const scriptsDir = path.join(fileSymWork, 'scripts');
+      const iconsDir = path.join(fileSymWork, 'assets', 'icons');
+      const victimPath = path.join(fileSymWork, 'victim.txt');
+      fs.mkdirSync(scriptsDir, {recursive: true});
+      fs.mkdirSync(iconsDir, {recursive: true});
+      fs.writeFileSync(victimPath, 'KEEP_ME');
+      fs.copyFileSync(scriptSrc, path.join(scriptsDir, 'generate-icons.mjs'));
+      let linked = false;
+      try {
+        fs.symlinkSync(victimPath, path.join(iconsDir, 'icon.svg'));
+        linked = true;
+      } catch (err) {
+        if (err && (err.code === 'EPERM' || err.code === 'EACCES')) {
+          t.diagnostic(`Skipping icon file symlink test on this platform: ${err.code}`);
+        } else {
+          throw err;
+        }
+      }
+      if (linked) {
+        const res = spawnSync(process.execPath, [path.join(scriptsDir, 'generate-icons.mjs')], {
+          cwd: fileSymWork,
+          encoding: 'utf8',
+        });
+        assert.notEqual(res.status, 0);
+        assert.match(res.stderr, /Refusing to overwrite symlink/);
+        assert.equal(fs.readFileSync(victimPath, 'utf8'), 'KEEP_ME');
+      }
+    } finally {
+      fs.rmSync(fileSymWork, {recursive: true, force: true});
+    }
+  });
+
+  it('pack-extension.mjs rejects symlinks and unsafe entry names and produces deterministic zips', (t) => {
+    const packerPath = path.join(repoRoot, 'scripts', 'pack-extension.mjs');
+    const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mai-tools-pack-'));
+    try {
+      const srcDir = path.join(workDir, 'src');
+      const subDir = path.join(srcDir, 'icons');
+      fs.mkdirSync(subDir, {recursive: true});
+      fs.writeFileSync(path.join(srcDir, 'manifest.json'), '{"name":"test"}\n');
+      fs.writeFileSync(path.join(subDir, 'icon.svg'), '<svg></svg>\n');
+      const zipA = path.join(workDir, 'a.zip');
+      const zipB = path.join(workDir, 'b.zip');
+      const resA = spawnSync(process.execPath, [packerPath, srcDir, zipA], {encoding: 'utf8'});
+      const resB = spawnSync(process.execPath, [packerPath, srcDir, zipB], {encoding: 'utf8'});
+      assert.equal(resA.status, 0, resA.stderr || resA.stdout);
+      assert.equal(resB.status, 0, resB.stderr || resB.stdout);
+      assert.deepEqual(fs.readFileSync(zipA), fs.readFileSync(zipB));
+
+      // Symlinked sourceDir
+      const linkSrcDir = path.join(workDir, 'src-link');
+      const symType = process.platform === 'win32' ? 'junction' : 'dir';
+      fs.symlinkSync(srcDir, linkSrcDir, symType);
+      const linkDirRes = spawnSync(process.execPath, [packerPath, linkSrcDir, path.join(workDir, 'c.zip')], {
+        encoding: 'utf8',
+      });
+      assert.notEqual(linkDirRes.status, 0);
+      assert.match(linkDirRes.stderr, /Refusing to follow symlink directory/);
+
+      // Symlink inside sourceDir
+      const insideDirLink = path.join(srcDir, 'ext-link');
+      const outsideDir = path.join(workDir, 'outside');
+      fs.mkdirSync(outsideDir, {recursive: true});
+      fs.writeFileSync(path.join(outsideDir, 'secret.txt'), 'nope');
+      fs.symlinkSync(outsideDir, insideDirLink, symType);
+      const insideRes = spawnSync(process.execPath, [packerPath, srcDir, path.join(workDir, 'd.zip')], {
+        encoding: 'utf8',
+      });
+      assert.notEqual(insideRes.status, 0);
+      assert.match(insideRes.stderr, /Refusing to pack symlink/);
+      fs.unlinkSync(insideDirLink);
+
+      // Symlinked outputZip
+      const victimZip = path.join(workDir, 'victim.txt');
+      fs.writeFileSync(victimZip, 'KEEP_ZIP');
+      const linkZip = path.join(workDir, 'link.zip');
+      let zipLinked = false;
+      try {
+        fs.symlinkSync(victimZip, linkZip);
+        zipLinked = true;
+      } catch (err) {
+        if (err && (err.code === 'EPERM' || err.code === 'EACCES')) {
+          t.diagnostic(`Skipping outputZip symlink test on this platform: ${err.code}`);
+        } else {
+          throw err;
+        }
+      }
+      if (zipLinked) {
+        const outRes = spawnSync(process.execPath, [packerPath, srcDir, linkZip], {encoding: 'utf8'});
+        assert.notEqual(outRes.status, 0);
+        assert.match(outRes.stderr, /Refusing to overwrite symlink/);
+        assert.equal(fs.readFileSync(victimZip, 'utf8'), 'KEEP_ZIP');
+      }
+
+      // Backslash traversal filename (POSIX only)
+      if (process.platform !== 'win32') {
+        const badSrc = path.join(workDir, 'bad-src');
+        fs.mkdirSync(badSrc, {recursive: true});
+        fs.writeFileSync(path.join(badSrc, '..\\evil.js'), 'alert(1)');
+        const badRes = spawnSync(process.execPath, [packerPath, badSrc, path.join(workDir, 'bad.zip')], {
+          encoding: 'utf8',
+        });
+        assert.notEqual(badRes.status, 0);
+        assert.match(badRes.stderr, /Refusing to pack unsafe entry name/);
+      }
+    } finally {
+      fs.rmSync(workDir, {recursive: true, force: true});
+    }
+  });
 });

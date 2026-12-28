@@ -39,17 +39,92 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
+function assertNotSymlinkDir(dirPath) {
+  const stat = fs.lstatSync(dirPath);
+  if (stat.isSymbolicLink()) {
+    throw new Error(`Refusing to follow symlink directory: ${dirPath}`);
+  }
+  if (!stat.isDirectory()) {
+    throw new Error(`Expected directory path: ${dirPath}`);
+  }
+}
+
+function assertSafeEntryName(name) {
+  if (
+    !name ||
+    name === '.' ||
+    name === '..' ||
+    name.includes('/') ||
+    name.includes('\\') ||
+    /[\x00-\x1f\x7f]/.test(name)
+  ) {
+    throw new Error(`Refusing to pack unsafe entry name: ${JSON.stringify(name)}`);
+  }
+}
+
 function listFiles(dir, prefix = '') {
+  assertNotSymlinkDir(dir);
   const out = [];
   for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+    assertSafeEntryName(entry.name);
+    const fullPath = path.join(dir, entry.name);
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isSymbolicLink()) {
+      throw new Error(`Refusing to pack symlink: ${fullPath}`);
+    }
     if (entry.isDirectory()) {
-      out.push(...listFiles(path.join(dir, entry.name), rel));
+      out.push(...listFiles(fullPath, rel));
     } else if (entry.isFile()) {
       out.push(rel);
+    } else {
+      throw new Error(`Refusing to pack non-regular file: ${fullPath}`);
     }
   }
   return out;
+}
+
+function readFileNoFollow(filePath) {
+  const stat = fs.lstatSync(filePath);
+  if (stat.isSymbolicLink()) {
+    throw new Error(`Refusing to read symlink: ${filePath}`);
+  }
+  if (!stat.isFile()) {
+    throw new Error(`Refusing to read non-regular file: ${filePath}`);
+  }
+  const fd = fs.openSync(filePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+  try {
+    return fs.readFileSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function writeFileNoFollow(filePath, data) {
+  assertNotSymlinkDir(path.dirname(path.resolve(filePath)));
+  try {
+    const stat = fs.lstatSync(filePath);
+    if (stat.isSymbolicLink()) {
+      throw new Error(`Refusing to overwrite symlink: ${filePath}`);
+    }
+    if (!stat.isFile()) {
+      throw new Error(`Refusing to overwrite non-regular file: ${filePath}`);
+    }
+  } catch (err) {
+    if (!(err && err.code === 'ENOENT')) {
+      throw err;
+    }
+  }
+  const flags =
+    fs.constants.O_WRONLY |
+    fs.constants.O_CREAT |
+    fs.constants.O_TRUNC |
+    (fs.constants.O_NOFOLLOW || 0);
+  const fd = fs.openSync(filePath, flags, 0o644);
+  try {
+    fs.writeFileSync(fd, data);
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 // Fixed DOS timestamp: 2000-01-01 00:00:00 (matches the prior `touch -t 200001010000`).
@@ -67,7 +142,7 @@ let offset = 0;
 
 for (const name of files) {
   const nameBuf = Buffer.from(name, 'utf8');
-  const content = fs.readFileSync(path.join(sourceDir, name));
+  const content = readFileNoFollow(path.join(sourceDir, name));
   const compressed = zlib.deflateRawSync(content, {level: 9});
   const crc = crc32(content);
 
@@ -121,5 +196,5 @@ eocd.writeUInt32LE(centralDirectory.length, 12);
 eocd.writeUInt32LE(localData.length, 16); // central directory offset
 eocd.writeUInt16LE(0, 20); // comment length
 
-fs.writeFileSync(outputZip, Buffer.concat([localData, centralDirectory, eocd]));
+writeFileNoFollow(outputZip, Buffer.concat([localData, centralDirectory, eocd]));
 console.log(`Packed ${files.length} files into ${outputZip}`);

@@ -222,12 +222,63 @@ const ICON_TARGET_DIRS = [
 const svg = buildSvg();
 const pngs = new Map(SIZES.map((size) => [size, encodePng(size, rasterize(size))]));
 
+function assertNotSymlinkDir(dirPath) {
+  let stat;
+  try {
+    stat = fs.lstatSync(dirPath);
+  } catch (err) {
+    if (err && err.code === 'ENOENT') {
+      return;
+    }
+    throw err;
+  }
+  if (stat.isSymbolicLink()) {
+    throw new Error(`Refusing to follow symlink directory: ${dirPath}`);
+  }
+  if (!stat.isDirectory()) {
+    throw new Error(`Expected directory path: ${dirPath}`);
+  }
+}
+
+function writeFileNoFollow(filePath, data) {
+  try {
+    const stat = fs.lstatSync(filePath);
+    if (stat.isSymbolicLink()) {
+      throw new Error(`Refusing to overwrite symlink: ${filePath}`);
+    }
+    if (!stat.isFile()) {
+      throw new Error(`Refusing to overwrite non-regular file: ${filePath}`);
+    }
+  } catch (err) {
+    if (!(err && err.code === 'ENOENT')) {
+      throw err;
+    }
+  }
+  const flags =
+    fs.constants.O_WRONLY |
+    fs.constants.O_CREAT |
+    fs.constants.O_TRUNC |
+    (fs.constants.O_NOFOLLOW || 0);
+  const fd = fs.openSync(filePath, flags, 0o644);
+  try {
+    fs.writeFileSync(fd, data);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 for (const dir of ICON_TARGET_DIRS) {
-  const iconsDir = path.join(rootDir, dir, 'icons');
+  const parts = [...dir.split('/'), 'icons'];
+  let current = rootDir;
+  for (const part of parts) {
+    current = path.join(current, part);
+    assertNotSymlinkDir(current);
+  }
+  const iconsDir = current;
   fs.mkdirSync(iconsDir, {recursive: true});
-  fs.writeFileSync(path.join(iconsDir, 'icon.svg'), svg);
+  writeFileNoFollow(path.join(iconsDir, 'icon.svg'), svg);
   for (const [size, buf] of pngs) {
-    fs.writeFileSync(path.join(iconsDir, `icon-${size}.png`), buf);
+    writeFileNoFollow(path.join(iconsDir, `icon-${size}.png`), buf);
   }
 }
 
