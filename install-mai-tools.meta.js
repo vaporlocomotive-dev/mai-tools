@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         run mai-tools on all maimaidx-net pages
 // @namespace    https://github.com/vaporlocomotive-dev/mai-tools
-// @version      0.26.362.673
+// @version      0.27.1.675
 // @description  run mai-tools on all maimaidx-net pages
 // @author       Ming-Yuan Jian
 // @contributor  hvboq (distribution & packaging)
