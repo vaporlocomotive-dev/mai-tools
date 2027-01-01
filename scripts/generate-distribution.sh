@@ -134,6 +134,11 @@ TMP_DIR=$(CDPATH= cd -- "$TMP_DIR" && pwd) || exit 1
 
 ensure_not_symlink "$ROOT_DIR/assets"
 ensure_not_symlink "$ROOT_DIR/assets/icons"
+if [ -d "$ROOT_DIR/assets/icons" ] && [ -n "$(find "$ROOT_DIR/assets/icons" -type l)" ]; then
+  printf 'Refusing to overwrite symlink inside %s\n' "$ROOT_DIR/assets/icons" >&2
+  exit 1
+fi
+ensure_not_symlink "$ROOT_DIR/extensions"
 for ext in chrome firefox samsung-internet; do
   ext_dir="$ROOT_DIR/extensions/$ext"
   ensure_not_symlink "$ext_dir"

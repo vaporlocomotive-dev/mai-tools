@@ -303,10 +303,14 @@ jobs:
               exit 1
             fi
             parent_dir="$(dirname -- "$file")"
-            if [ -L "$parent_dir" ] || [ ! -d "$parent_dir" ]; then
-              echo "Destination parent directory missing or symlink: $parent_dir" >&2
-              exit 1
-            fi
+            ancestor="$parent_dir"
+            while [ "$ancestor" != "." ] && [ "$ancestor" != "/" ]; do
+              if [ -L "$ancestor" ] || [ ! -d "$ancestor" ]; then
+                echo "Destination ancestor directory missing or symlink: $ancestor" >&2
+                exit 1
+              fi
+              ancestor="$(dirname -- "$ancestor")"
+            done
             cp -- "$STAGE_DIR/$file" "$file"
           done
 
